@@ -1,0 +1,19 @@
+{
+  "name": "單腳跳過街",
+  "short_name": "單腳跳過街",
+  "description": "用一隻腳跳過 150 公尺的人行道，一個人玩或和朋友連線比賽。",
+  "lang": "zh-Hant-TW",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#4fa6e0",
+  "theme_color": "#4fa6e0",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

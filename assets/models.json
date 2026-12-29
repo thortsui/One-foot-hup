@@ -1,0 +1,863 @@
+{
+ "note": "單位公尺、Y 朝上、正面朝 -Z、原點在底部中心。size＝[寬,高,深]。不需要 Draco／Meshopt 解碼器；貼圖在 tex/，由 GLB 自動載入。",
+ "compression": "none (KHR_mesh_quantization)",
+ "models": {
+  "student_a": {
+   "file": "models/student_a.glb",
+   "kind": "player",
+   "size": [
+    0.59,
+    1.66,
+    0.43
+   ],
+   "note": "男高中生，夏季制服（素色短袖襯衫、深藍長褲、黑鞋）。靜止時所有骨頭旋轉都是 0、手自然垂下、站直。",
+   "tris": 8495,
+   "bytes": 348772,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperArm.L",
+    "lowerArm.L",
+    "hand.L",
+    "upperLeg.L",
+    "lowerLeg.L",
+    "foot.L",
+    "shoulder.R",
+    "upperArm.R",
+    "lowerArm.R",
+    "hand.R",
+    "upperLeg.R",
+    "lowerLeg.R",
+    "foot.R"
+   ],
+   "tint": {
+    "material": "uniform",
+    "default": "#d3e8ee",
+    "method": "mesh.material = mesh.material.clone(); mesh.material.color.set(顏色)",
+    "palette": [
+     "#e5352b",
+     "#1f6fe0",
+     "#ffc814",
+     "#1fa64a",
+     "#8b3fd1",
+     "#ffffff"
+    ],
+    "alsoTintable": [
+     "pants",
+     "shoes"
+    ]
+   }
+  },
+  "ped_office_m": {
+   "file": "models/ped_office_m.glb",
+   "kind": "pedestrian",
+   "size": [
+    0.56,
+    1.68,
+    0.46
+   ],
+   "note": "行人：穿灰西裝的上班族",
+   "tris": 3989,
+   "bytes": 131904,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperArm.L",
+    "lowerArm.L",
+    "hand.L",
+    "upperLeg.L",
+    "lowerLeg.L",
+    "foot.L",
+    "shoulder.R",
+    "upperArm.R",
+    "lowerArm.R",
+    "hand.R",
+    "upperLeg.R",
+    "lowerLeg.R",
+    "foot.R",
+    "tie_0",
+    "tie_1",
+    "tie_2"
+   ]
+  },
+  "ped_office_f": {
+   "file": "models/ped_office_f.glb",
+   "kind": "pedestrian",
+   "size": [
+    0.59,
+    1.67,
+    0.44
+   ],
+   "note": "行人：穿套裝的銀髮上班族",
+   "tris": 3992,
+   "bytes": 134704,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperArm.L",
+    "lowerArm.L",
+    "hand.L",
+    "upperLeg.L",
+    "lowerLeg.L",
+    "foot.L",
+    "shoulder.R",
+    "upperArm.R",
+    "lowerArm.R",
+    "hand.R",
+    "upperLeg.R",
+    "lowerLeg.R",
+    "foot.R",
+    "sq_0",
+    "sq_1"
+   ]
+  },
+  "ped_grandpa": {
+   "file": "models/ped_grandpa.glb",
+   "kind": "pedestrian",
+   "size": [
+    0.57,
+    1.57,
+    0.56
+   ],
+   "note": "行人：戴扁帽的阿公",
+   "tris": 5884,
+   "bytes": 215612,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperArm.L",
+    "lowerArm.L",
+    "hand.L",
+    "upperLeg.L",
+    "lowerLeg.L",
+    "foot.L",
+    "shoulder.R",
+    "upperArm.R",
+    "lowerArm.R",
+    "hand.R",
+    "upperLeg.R",
+    "lowerLeg.R",
+    "foot.R",
+    "tie_0",
+    "tie_1",
+    "tie_2",
+    "watch_0"
+   ]
+  },
+  "ped_auntie": {
+   "file": "models/ped_auntie.glb",
+   "kind": "pedestrian",
+   "size": [
+    0.58,
+    1.62,
+    0.54
+   ],
+   "note": "行人：捲髮、繫腰包的阿姨",
+   "tris": 3982,
+   "bytes": 127488,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperArm.L",
+    "lowerArm.L",
+    "hand.L",
+    "upperLeg.L",
+    "lowerLeg.L",
+    "foot.L",
+    "shoulder.R",
+    "upperArm.R",
+    "lowerArm.R",
+    "hand.R",
+    "upperLeg.R",
+    "lowerLeg.R",
+    "foot.R",
+    "hem0_0",
+    "hem1_0",
+    "hem2_0",
+    "hem3_0"
+   ]
+  },
+  "ped_uncle": {
+   "file": "models/ped_uncle.glb",
+   "kind": "pedestrian",
+   "size": [
+    0.62,
+    1.56,
+    0.51
+   ],
+   "note": "行人：穿橘背心的阿伯",
+   "tris": 3997,
+   "bytes": 121896,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperArm.L",
+    "lowerArm.L",
+    "hand.L",
+    "upperLeg.L",
+    "lowerLeg.L",
+    "foot.L",
+    "shoulder.R",
+    "upperArm.R",
+    "lowerArm.R",
+    "hand.R",
+    "upperLeg.R",
+    "lowerLeg.R",
+    "foot.R",
+    "hem0_0",
+    "hem1_0",
+    "hem2_0",
+    "hem3_0"
+   ]
+  },
+  "ped_shopper": {
+   "file": "models/ped_shopper.glb",
+   "kind": "pedestrian",
+   "size": [
+    0.76,
+    1.64,
+    0.46
+   ],
+   "note": "行人：兩手提購物袋的媽媽",
+   "tris": 4993,
+   "bytes": 176208,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder.L",
+    "upperArm.L",
+    "lowerArm.L",
+    "hand.L",
+    "upperLeg.L",
+    "lowerLeg.L",
+    "foot.L",
+    "shoulder.R",
+    "upperArm.R",
+    "lowerArm.R",
+    "hand.R",
+    "upperLeg.R",
+    "lowerLeg.R",
+    "foot.R",
+    "grcL_0",
+    "grcR_0",
+    "bag_0"
+   ]
+  },
+  "car_sedan": {
+   "file": "models/car_sedan.glb",
+   "kind": "car",
+   "size": [
+    1.89,
+    1.51,
+    3.43
+   ],
+   "note": "小轎車（藍）",
+   "tris": 4199,
+   "bytes": 113284
+  },
+  "car_taxi": {
+   "file": "models/car_taxi.glb",
+   "kind": "car",
+   "size": [
+    1.96,
+    1.86,
+    3.42
+   ],
+   "note": "計程車（黃）",
+   "tris": 4195,
+   "bytes": 101088
+  },
+  "car_suv": {
+   "file": "models/car_suv.glb",
+   "kind": "car",
+   "size": [
+    2.04,
+    1.95,
+    3.42
+   ],
+   "note": "休旅車（綠）",
+   "tris": 3998,
+   "bytes": 94064
+  },
+  "car_pickup": {
+   "file": "models/car_pickup.glb",
+   "kind": "car",
+   "size": [
+    2,
+    1.79,
+    3.72
+   ],
+   "note": "載貨皮卡（紅）",
+   "tris": 3997,
+   "bytes": 99308
+  },
+  "car_truck": {
+   "file": "models/car_truck.glb",
+   "kind": "car",
+   "size": [
+    2.12,
+    2.47,
+    4.37
+   ],
+   "note": "廂型貨車",
+   "tris": 4498,
+   "bytes": 125156
+  },
+  "car_bluetruck": {
+   "file": "models/car_bluetruck.glb",
+   "kind": "car",
+   "size": [
+    1.89,
+    1.9,
+    4.08
+   ],
+   "note": "台灣常見的藍色小發財車",
+   "tris": 4636,
+   "bytes": 162352
+  },
+  "car_bus": {
+   "file": "models/car_bus.glb",
+   "kind": "car",
+   "size": [
+    2.83,
+    3.12,
+    7.98
+   ],
+   "note": "低底盤公車（長 8 公尺）",
+   "tris": 5436,
+   "bytes": 185388
+  },
+  "car_scooter": {
+   "file": "models/car_scooter.glb",
+   "kind": "car",
+   "size": [
+    0.69,
+    1.73,
+    1.78
+   ],
+   "note": "有人騎的機車（騎士是固定姿勢，和車合成一體，沒有骨架）",
+   "tris": 6488,
+   "bytes": 171900
+  },
+  "box_low": {
+   "file": "models/box_low.glb",
+   "kind": "obstacle",
+   "size": [
+    0.6,
+    0.3,
+    0.45
+   ],
+   "note": "可跳過：單個矮紙箱（高 0.3）",
+   "tris": 451,
+   "bytes": 11444,
+   "jumpable": true
+  },
+  "box_open": {
+   "file": "models/box_open.glb",
+   "kind": "obstacle",
+   "size": [
+    0.71,
+    0.34,
+    0.66
+   ],
+   "note": "可跳過：打開的矮紙箱（高 0.33）",
+   "tris": 1499,
+   "bytes": 27800,
+   "jumpable": true
+  },
+  "box_stack": {
+   "file": "models/box_stack.glb",
+   "kind": "obstacle",
+   "size": [
+    1.5,
+    1.15,
+    0.66
+   ],
+   "note": "要繞過：一大堆紙箱（高 1.1、寬 1.5）",
+   "tris": 1599,
+   "bytes": 31820,
+   "jumpable": false
+  },
+  "box_tower": {
+   "file": "models/box_tower.glb",
+   "kind": "obstacle",
+   "size": [
+    0.71,
+    1.44,
+    0.6
+   ],
+   "note": "要繞過：疊高的紙箱塔（高 1.4、寬 0.7）",
+   "tris": 1700,
+   "bytes": 39768,
+   "jumpable": false
+  },
+  "cone": {
+   "file": "models/cone.glb",
+   "kind": "obstacle",
+   "size": [
+    0.42,
+    0.69,
+    0.42
+   ],
+   "note": "要繞過：交通錐",
+   "tris": 600,
+   "bytes": 15128,
+   "jumpable": false
+  },
+  "barricade": {
+   "file": "models/barricade.glb",
+   "kind": "obstacle",
+   "size": [
+    1.52,
+    1.22,
+    0.58
+   ],
+   "note": "要繞過：紅白拒馬",
+   "tris": 1498,
+   "bytes": 34816,
+   "jumpable": false
+  },
+  "fence": {
+   "file": "models/fence.glb",
+   "kind": "obstacle",
+   "size": [
+    2.6,
+    1.33,
+    0.53
+   ],
+   "note": "要繞過：施工圍籬（已縮小，寬 2.6）",
+   "tris": 2798,
+   "bytes": 72948,
+   "jumpable": false
+  },
+  "warning_light": {
+   "file": "models/warning_light.glb",
+   "kind": "obstacle",
+   "size": [
+    0.61,
+    1.05,
+    0.54
+   ],
+   "note": "要繞過：施工警示燈",
+   "tris": 1300,
+   "bytes": 30676,
+   "jumpable": false
+  },
+  "hydrant": {
+   "file": "models/hydrant.glb",
+   "kind": "obstacle",
+   "size": [
+    0.47,
+    0.81,
+    0.44
+   ],
+   "note": "要繞過：消防栓",
+   "tris": 1499,
+   "bytes": 32676,
+   "jumpable": false
+  },
+  "transformer_box": {
+   "file": "models/transformer_box.glb",
+   "kind": "obstacle",
+   "size": [
+    1.84,
+    1.39,
+    0.84
+   ],
+   "note": "要繞過：綠色變電箱",
+   "tris": 2599,
+   "bytes": 65740,
+   "jumpable": false
+  },
+  "sign_board": {
+   "file": "models/sign_board.glb",
+   "kind": "obstacle",
+   "size": [
+    0.71,
+    1.1,
+    0.58
+   ],
+   "note": "要繞過：「今日特餐」立牌",
+   "tris": 2596,
+   "bytes": 87216,
+   "jumpable": false
+  },
+  "wet_floor": {
+   "file": "models/wet_floor.glb",
+   "kind": "obstacle",
+   "size": [
+    0.34,
+    0.73,
+    0.39
+   ],
+   "note": "要繞過：「小心地滑」立牌，適合放在積水旁邊（原本的水灘已拿掉）",
+   "tris": 1787,
+   "bytes": 61532,
+   "jumpable": false
+  },
+  "planter": {
+   "file": "models/planter.glb",
+   "kind": "obstacle",
+   "size": [
+    1.29,
+    0.68,
+    0.84
+   ],
+   "note": "要繞過：長型花盆",
+   "tris": 2600,
+   "bytes": 61264,
+   "jumpable": false
+  },
+  "trash_bags": {
+   "file": "models/trash_bags.glb",
+   "kind": "obstacle",
+   "size": [
+    0.91,
+    0.61,
+    0.74
+   ],
+   "note": "要繞過：三包垃圾袋",
+   "tris": 1499,
+   "bytes": 26940,
+   "jumpable": false
+  },
+  "trashcan": {
+   "file": "models/trashcan.glb",
+   "kind": "obstacle",
+   "size": [
+    0.61,
+    1.14,
+    0.62
+   ],
+   "note": "要繞過：街道垃圾桶",
+   "tris": 2399,
+   "bytes": 59980,
+   "jumpable": false
+  },
+  "chair": {
+   "file": "models/chair.glb",
+   "kind": "obstacle",
+   "size": [
+    0.52,
+    0.87,
+    0.53
+   ],
+   "note": "要繞過：佔車位的紅色塑膠椅",
+   "tris": 568,
+   "bytes": 15240,
+   "jumpable": false
+  },
+  "parked_scooter": {
+   "file": "models/parked_scooter.glb",
+   "kind": "obstacle",
+   "size": [
+    0.69,
+    1.32,
+    1.78
+   ],
+   "note": "要繞過：違停機車（綠）",
+   "tris": 3992,
+   "bytes": 110400,
+   "jumpable": false
+  },
+  "parked_scooter_b": {
+   "file": "models/parked_scooter_b.glb",
+   "kind": "obstacle",
+   "size": [
+    0.75,
+    1.18,
+    1.76
+   ],
+   "note": "要繞過：違停機車（白）",
+   "tris": 3978,
+   "bytes": 116780,
+   "jumpable": false
+  },
+  "parked_bike": {
+   "file": "models/parked_bike.glb",
+   "kind": "obstacle",
+   "size": [
+    0.61,
+    1.06,
+    1.77
+   ],
+   "note": "要繞過：違停腳踏車",
+   "tris": 3199,
+   "bytes": 86272,
+   "jumpable": false
+  },
+  "ped_signal": {
+   "file": "models/ped_signal.glb",
+   "kind": "prop",
+   "size": [
+    0.41,
+    2.78,
+    0.55
+   ],
+   "note": "行人號誌。燈面朝 -Z。材質 light_red、light_green 可分別開關（emissiveIntensity 亮 1、暗 0，暗的時候 color 也調暗）。",
+   "tris": 1796,
+   "bytes": 37332,
+   "offCenter": true,
+   "lights": [
+    "light_red",
+    "light_green"
+   ]
+  },
+  "traffic_light": {
+   "file": "models/traffic_light.glb",
+   "kind": "prop",
+   "size": [
+    0.66,
+    3.35,
+    0.56
+   ],
+   "note": "車用紅綠燈（直立）。材質 light_red、light_yellow、light_green 可分別開關。",
+   "tris": 2596,
+   "bytes": 60896,
+   "offCenter": true,
+   "lights": [
+    "light_red",
+    "light_yellow",
+    "light_green"
+   ]
+  },
+  "street_lamp": {
+   "file": "models/street_lamp.glb",
+   "kind": "prop",
+   "size": [
+    0.57,
+    4.27,
+    2.13
+   ],
+   "note": "路燈，燈臂伸向 -Z，原點在燈桿底部",
+   "tris": 1798,
+   "bytes": 45388,
+   "offCenter": true
+  },
+  "bus_stop": {
+   "file": "models/bus_stop.glb",
+   "kind": "prop",
+   "size": [
+    0.65,
+    2.79,
+    0.55
+   ],
+   "note": "公車站牌",
+   "tris": 1800,
+   "bytes": 40880
+  },
+  "bus_shelter": {
+   "file": "models/bus_shelter.glb",
+   "kind": "prop",
+   "size": [
+    3.51,
+    2.67,
+    1.77
+   ],
+   "note": "候車亭（開口朝 -Z）",
+   "tris": 2597,
+   "bytes": 63128
+  },
+  "bench": {
+   "file": "models/bench.glb",
+   "kind": "prop",
+   "size": [
+    1.72,
+    0.97,
+    0.74
+   ],
+   "note": "長椅（椅面朝 -Z）",
+   "tris": 2197,
+   "bytes": 63932
+  },
+  "utility_pole": {
+   "file": "models/utility_pole.glb",
+   "kind": "prop",
+   "size": [
+    2,
+    6.21,
+    2.26
+   ],
+   "note": "電線桿",
+   "tris": 1797,
+   "bytes": 46616
+  },
+  "recycle_bins": {
+   "file": "models/recycle_bins.glb",
+   "kind": "prop",
+   "size": [
+    2.35,
+    1,
+    0.63
+   ],
+   "note": "分類回收桶",
+   "tris": 2599,
+   "bytes": 83908
+  },
+  "tree_round": {
+   "file": "models/tree_round.glb",
+   "kind": "tree",
+   "size": [
+    2.94,
+    4.21,
+    2.43
+   ],
+   "note": "圓形闊葉樹（面數很低，適合大量重複）",
+   "tris": 441,
+   "bytes": 9528
+  },
+  "tree_street": {
+   "file": "models/tree_street.glb",
+   "kind": "tree",
+   "size": [
+    2.21,
+    4.09,
+    2.26
+   ],
+   "note": "多團樹冠的行道樹（面數低，適合大量重複）",
+   "tris": 558,
+   "bytes": 13048
+  },
+  "tree_flower": {
+   "file": "models/tree_flower.glb",
+   "kind": "tree",
+   "size": [
+    4.03,
+    5.17,
+    3.91
+   ],
+   "note": "台灣欒樹（開花），面數較高，零星點綴即可",
+   "tris": 5499,
+   "bytes": 139612
+  },
+  "shop_breakfast": {
+   "file": "models/shop_breakfast.glb",
+   "kind": "building",
+   "size": [
+    4,
+    11.84,
+    4
+   ],
+   "note": "一樓騎樓早餐店的公寓。騎樓地板約高 0.05 公尺，下緣沉到地面下 0.07 公尺。寬 4 公尺，左右可以緊貼排成一排；背面沒有面。",
+   "tris": 8476,
+   "bytes": 252600,
+   "sink": 0.07
+  },
+  "shop_grocery": {
+   "file": "models/shop_grocery.glb",
+   "kind": "building",
+   "size": [
+    4,
+    14.84,
+    4
+   ],
+   "note": "一樓騎樓雜貨店的公寓（左側也是開放的，適合放路口轉角）。騎樓地板約高 0.05 公尺，下緣沉到地面下 0.07 公尺。寬 4 公尺，左右可以緊貼排成一排；背面沒有面。",
+   "tris": 9591,
+   "bytes": 304264,
+   "sink": 0.07
+  },
+  "shop_repair": {
+   "file": "models/shop_repair.glb",
+   "kind": "building",
+   "size": [
+    4,
+    11.84,
+    4
+   ],
+   "note": "一樓騎樓水電行、二樓補習班。騎樓地板約高 0.05 公尺，下緣沉到地面下 0.07 公尺。寬 4 公尺，左右可以緊貼排成一排；背面沒有面。",
+   "tris": 9829,
+   "bytes": 327476,
+   "sink": 0.07
+  },
+  "apt_door": {
+   "file": "models/apt_door.glb",
+   "kind": "building",
+   "size": [
+    4,
+    14.84,
+    4
+   ],
+   "note": "一樓公寓大門。騎樓地板約高 0.05 公尺，下緣沉到地面下 0.07 公尺。寬 4 公尺，左右可以緊貼排成一排；背面沒有面。",
+   "tris": 9659,
+   "bytes": 297140,
+   "sink": 0.07
+  },
+  "shop_tiles": {
+   "file": "models/shop_tiles.glb",
+   "kind": "building",
+   "size": [
+    4,
+    8.16,
+    4
+   ],
+   "note": "花磚騎樓老店屋。騎樓地板約高 0.05 公尺，下緣沉到地面下 0.07 公尺。寬 4 公尺，左右可以緊貼排成一排；背面沒有面。",
+   "tris": 8791,
+   "bytes": 336008,
+   "sink": 0.07
+  },
+  "shop_brick": {
+   "file": "models/shop_brick.glb",
+   "kind": "building",
+   "size": [
+    4,
+    8.55,
+    4
+   ],
+   "note": "紅磚拱廊老街屋。騎樓地板約高 0.05 公尺，下緣沉到地面下 0.07 公尺。寬 4 公尺，左右可以緊貼排成一排；背面沒有面。",
+   "tris": 6200,
+   "bytes": 217888,
+   "sink": 0.07
+  },
+  "row_houses": {
+   "file": "models/row_houses.glb",
+   "kind": "building",
+   "size": [
+    8,
+    9.93,
+    8
+   ],
+   "note": "透天厝三連棟（8×8 公尺，含門前空地）；背面沒有面。",
+   "tris": 5992,
+   "bytes": 184588
+  },
+  "office_tower": {
+   "file": "models/office_tower.glb",
+   "kind": "building",
+   "size": [
+    8,
+    13.73,
+    8
+   ],
+   "note": "街角辦公樓（8×8 公尺，高 13 公尺），適合放在後排；背面沒有面。",
+   "tris": 5500,
+   "bytes": 159096
+  }
+ }
+}

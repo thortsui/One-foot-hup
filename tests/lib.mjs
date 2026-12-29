@@ -1,0 +1,10 @@
+// 瀏覽器測試共用：本機伺服器（子路徑）＋獨立的無頭 Chrome
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { serve } from '../tools/serve.mjs';
+const req = createRequire(execSync('npm root -g').toString().trim() + '/x.js'); export const { chromium } = req('playwright');
+export const wait = ms => new Promise(r => setTimeout(r, ms));
+export async function start() { const sv = await serve(), b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] }); return { sv, b, url: sv.url, async close() { await b.close(); sv.close(); } }; }
+export async function page(T, { init, query = '', ctx, w = 390, h = 844, dpr = 2, touch = true } = {}) {
+  const c = ctx || await T.b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, locale: 'zh-TW' }), p = await c.newPage(), errors = []; if (init) await p.addInitScript(init);
+  p.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver|Automatic fallback/.test(m.text())) errors.push(m.text()); }); p.on('pageerror', e => errors.push(String(e.stack || e))); p.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); }); await p.goto(T.url + query); await p.waitForFunction(() => document.getElementById('load').classList.contains('off') || /失敗|不支援/.test(document.getElementById('note').textContent), null, { timeout: 60000 }); const cdp = await c.newCDPSession(p); let pts = [];
+  const send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(o => ({ x: o.x, y: o.y, id: o.id })) }); return { p, c, errors, down: async (id, x, y) => { pts.push({ id, x, y }); await send('touchStart'); }, move: async (id, x, y) => { const o = pts.find(o => o.id === id); o.x = x; o.y = y; await send('touchMove'); }, up: async id => { pts = pts.filter(o => o.id !== id); await send(pts.length ? 'touchMove' : 'touchEnd'); }, click: t => p.locator('button', { hasText: t }).first().click(), ev: (f, a) => p.evaluate(f, a) };
+}

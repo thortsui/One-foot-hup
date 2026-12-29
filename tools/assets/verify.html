@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>模型驗收</title>
+<style>body{margin:0;font:13px "Microsoft JhengHei",sans-serif}#g{position:relative}.t{position:absolute;text-align:center;color:#123;background:#fffb;white-space:pre}</style><div id="g"></div>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { clone } from 'three/addons/utils/SkeletonUtils.js';
+const J = (await (await fetch('../../assets/models.json')).json()).models, L = new GLTFLoader(), M = {}, G = document.getElementById('g');
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.outputColorSpace = T.SRGBColorSpace; R.shadowMap.enabled = true;
+const S = new T.Scene(); S.background = new T.Color('#cfe3ec'); S.add(new T.HemisphereLight('#eef6ff', '#b8a68c', 2)); const sun = new T.DirectionalLight('#fff3dc', 2.6); sun.position.set(-3, 6, -5); S.add(sun);
+const floor = new T.Mesh(new T.CircleGeometry(200, 40).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#c9c4b8' })); S.add(floor);
+const box = o => { o.updateMatrixWorld(true); const b = new T.Box3(), v = new T.Vector3(); o.traverse(m => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { m.getVertexPosition(i, v); b.expandByPoint(v.applyMatrix4(m.matrixWorld)); } }); return b; };
+window.check = async only => { const out = []; for (const [n, m] of Object.entries(J)) { if (only.length && !only.includes(n)) continue; try { const g = await L.loadAsync('../../assets/' + m.file); M[n] = g.scene; const b = box(g.scene), s = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()); out.push({ name: n, kind: m.kind, sink: m.sink || 0, min: b.min.toArray(), size: s.toArray(), sizeDiff: Math.max(...m.size.map((v, i) => Math.abs(v - s.toArray()[i]))), off: m.kind === 'player' || m.kind === 'pedestrian' || m.offCenter ? 0 : Math.max(Math.abs(c.x), Math.abs(c.z)) }); } catch (e) { out.push({ name: n, error: String(e) }); } } return out; };
+function sheet(cells, cols, w, h) { // cells: {obj, label, dir, fov}
+  const lh = cells.some(c => c.label.includes('\n')) ? 34 : 18, vh = h - lh, W = cols * w, H = Math.ceil(cells.length / cols) * h; G.innerHTML = ''; G.style.cssText = `width:${W}px;height:${H}px`; R.setSize(W, H); G.append(R.domElement); R.setScissorTest(true);
+  cells.forEach((c, i) => { const x = i % cols * w, y = Math.floor(i / cols) * h; S.add(c.obj); const b = box(c.obj), s = b.getSize(new T.Vector3()), q = b.getCenter(new T.Vector3()), r = (c.r || s.length() / 2), cam = new T.PerspectiveCamera(28, w / vh, 0.05, 300); cam.position.copy(q).add(new T.Vector3(...(c.dir || [-0.55, 0.4, -0.85])).normalize().multiplyScalar(r / Math.sin(Math.PI * 14 / 180) * 1.02 * Math.max(1, vh / w))); cam.lookAt(q); R.setViewport(x, H - y - vh, w, vh); R.setScissor(x, H - y - vh, w, vh); R.render(S, cam); S.remove(c.obj); const d = document.createElement('div'); d.className = 't'; d.textContent = c.label; d.style.cssText = `left:${x}px;top:${y + vh}px;width:${w}px`; G.append(d); });
+  return { w: W, h: H };
+}
+window.overview = only => { const big = only.length && only.length < 13; return sheet(Object.keys(M).map(n => ({ obj: M[n], label: `${n}\n${J[n].size.map(v => v.toFixed(2)).join('×')}  ${J[n].tris}面 ${Math.round(J[n].bytes / 1024)}KB` })), big ? 4 : 8, big ? 440 : 220, big ? 440 : 250); };
+const bone = (o, n) => o.getObjectByName(T.PropertyBinding.sanitizeNodeName(n)), D = Math.PI / 180;
+const rot = (o, p) => { for (const [k, v] of Object.entries(p)) bone(o, k).rotation.set(...v.map(a => a * D)); return o; };
+// 外層已轉 180 度，骨頭本身的前方是 +Z：往前抬腿＝繞 X 負角度
+const P = {
+  '單腳站（右腳彎起）': { 'upperLeg.R': [-35, 0, 0], 'lowerLeg.R': [95, 0, 0], 'upperArm.L': [0, 0, 55], 'upperArm.R': [0, 0, -55], 'lowerArm.L': [0, 0, 15], 'lowerArm.R': [0, 0, -15] },
+  '蹲低蓄力': { 'spine': [25, 0, 0], 'chest': [10, 0, 0], 'head': [-25, 0, 0], 'upperLeg.L': [-75, 0, 0], 'lowerLeg.L': [105, 0, 0], 'foot.L': [-30, 0, 0], 'upperLeg.R': [-40, 0, 0], 'lowerLeg.R': [110, 0, 0], 'upperArm.L': [50, 0, 25], 'upperArm.R': [50, 0, -25] },
+  '空中': { 'upperLeg.L': [-20, 0, 0], 'lowerLeg.L': [25, 0, 0], 'upperLeg.R': [-60, 0, 0], 'lowerLeg.R': [100, 0, 0], 'upperArm.L': [-20, 0, 105], 'upperArm.R': [-20, 0, -105] },
+  '往左歪': { 'spine': [0, 0, 12], 'chest': [0, 0, 12], 'head': [0, 0, -15], 'upperLeg.R': [-30, 0, 0], 'lowerLeg.R': [80, 0, 0], 'upperArm.L': [0, 0, 85], 'upperArm.R': [0, 0, -110] },
+};
+const COL = [['紅', '#e5352b'], ['藍', '#1f6fe0'], ['黃', '#ffc814'], ['綠', '#1fa64a'], ['紫', '#8b3fd1'], ['白', '#ffffff']];
+const tint = (o, c) => o.traverse(m => { if (m.isMesh && m.material.name === 'uniform') { m.material = m.material.clone(); m.material.color.set(c); } });
+window.student = k => { const a = () => clone(M.student_a); if (k === 'views') return sheet([['正面（-Z）', [0, 0.1, -1]], ['側面', [1, 0.1, 0]], ['背面', [0, 0.1, 1]], ['斜前', [-0.6, 0.3, -1]]].map(([l, d]) => ({ obj: a(), label: l, dir: d })), 4, 400, 560); if (k === 'poses') return sheet(Object.entries(P).flatMap(([l, p]) => [{ obj: rot(a(), p), label: l, dir: [-0.6, 0.15, -1], r: 0.9 }, { obj: rot(a(), p), label: l + '（背面）', dir: [0.4, 0.3, 1], r: 0.9 }]), 4, 400, 440); return sheet(COL.map(([l, c]) => { const o = a(); tint(o, c); return { obj: o, label: l + ' ' + c, dir: [-0.4, 0.25, l === '白' ? -1 : 1] }; }), 6, 260, 420); };
+window.walkers = () => sheet(Object.keys(M).filter(n => J[n].kind === 'pedestrian').flatMap(n => { const s = a => ({ 'upperLeg.L': [-28 * a, 0, 0], 'lowerLeg.L': [a > 0 ? 8 : 35, 0, 0], 'upperLeg.R': [28 * a, 0, 0], 'lowerLeg.R': [a > 0 ? 35 : 8, 0, 0], 'upperArm.L': [25 * a, 0, 0], 'upperArm.R': [-25 * a, 0, 0], 'lowerArm.L': [-15, 0, 0], 'lowerArm.R': [-15, 0, 0] }); return [{ obj: clone(M[n]), label: n, dir: [-0.3, 0.12, -1] }, { obj: rot(clone(M[n]), s(1)), label: n + ' 走路', dir: [-1, 0.15, -0.5] }]; }), 6, 260, 380);
+Object.assign(window, { T, M, J, sheet, clone, rot, S });
+window.ready = true;
+</script>
