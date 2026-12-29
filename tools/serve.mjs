@@ -1,7 +1,7 @@
 // 本機伺服器：node tools/serve.mjs [port] [子路徑]。預設 http://localhost:8347/One-foot-hup/，和 GitHub Pages 的子路徑一樣，大小寫也要對
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import os from 'node:os';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
 /** Windows 不分大小寫，但 GitHub Pages 會分：逐層比對真正的檔名 */
 function exact(rel) { let d = ROOT; for (const s of rel.split('/').filter(Boolean)) { let l; try { l = fs.readdirSync(d); } catch { return null; } if (!l.includes(s)) return null; d = path.join(d, s); } return d; }
 export function serve(port = 0, base = '/One-foot-hup/', host = '127.0.0.1') {
