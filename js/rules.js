@@ -7,6 +7,7 @@ export const sec = s => s / R.hz;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k;
 
 /* 玩家的狀態是一小段一小段的「片段」，每段記下從第幾步(n)開始、從哪裡開始，之後的位置用算的：
+ *  每段都帶著 j＝這一局跳過幾次，越多次站得越不穩；跌倒再起來也不會歸零
  *  站  {k:0, n, x, d, im 到第幾步前不會被撞倒}
  *  跳  {k:1, n, x, d, h 方向, L 距離, T 幾步, c 蓄力}
  *  倒  {k:2, n, x, d, y 碰到時的高度, c 原因, rx, rd 躺下和起來的位置, h 倒的方向, a 躺下時頭朝哪邊, w 撞到誰} */
@@ -26,8 +27,10 @@ export function posOf(st, s, lo = -1e9, hi = 1e9) {
 }
 /** 倒下時身體移動幾步：被車撞飛得最久 */
 export const FLY = { car: 62, slip: 30, tip: 26, trip: 22, ped: 24, hit: 26 };
-/** 歪了多少 0～1 */
-export const leanOf = (st, s) => st.k === STAND ? clamp((s - st.n) / R.tip, 0, 1) : 0;
+/** 跳過 j 次之後，站著幾步會倒：從 3 秒平均降到 1.5 秒，之後不再變短 */
+export const tipOf = j => Math.round(lerp(R.tip, R.tipMin, clamp((j || 0) / R.tire, 0, 1)));
+/** 歪了多少 0～1，1＝倒下 */
+export const leanOf = (st, s) => st.k === STAND ? clamp((s - st.n) / tipOf(st.j), 0, 1) : 0;
 
 export class World {
   constructor(track) { this.t = track; this.lo = track.start - 1; this.hi = track.goal + MAP.tail - .5; this.memo = new Map(); }
@@ -55,7 +58,7 @@ export class World {
   lie(x, d, a) { for (let i = 0; i < 16; i++) { const g = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .4; if ([.45, .85, 1.25, 1.55].every(l => { const X = x + Math.sin(g) * l, D = d + Math.cos(g) * l; return X < MAP.half + .5 && X > -MAP.half - .5 && this.t.obs.every(o => Math.abs(o.d - D) > 2 || gap(o, X, D) > .2); })) return g; } return a; }
   /** 在第 s 步倒下 */
   fall(st, s, c, o = {}) {
-    const p = this.pos(st, s), h = o.h ?? (st.h || 0), f = { k: DOWN, n: s, x: p.x, d: p.d, y: p.y, c, h, w: o.w }; let q;
+    const p = this.pos(st, s), h = o.h ?? (st.h || 0), f = { k: DOWN, n: s, x: p.x, d: p.d, y: p.y, c, h, w: o.w, j: st.j || 0 }; let q;
     if (c === 'car') q = this.clear(p.x + Math.sin(o.car.h) * 1.4, o.car.r.a - 1.3); // 飛回馬路前的人行道，不會連續被撞
     else { const v = { tip: [-.35, 0], slip: [Math.sin(h) * .75, Math.cos(h) * .75], trip: [-Math.sin(h) * .15, -Math.cos(h) * .15], ped: [-Math.sin(h) * .5, -Math.cos(h) * .5], hit: [Math.sin(h) * .55, Math.cos(h) * .55] }[c]; q = this.clear(p.x + v[0], p.d + v[1], !!roadAt(p.d), o.avoid); }
     f.rx = q.x; f.rd = q.d; f.a = this.lie(q.x, q.d, { tip: -Math.PI / 2, slip: h + Math.PI }[c] ?? h); return f;
@@ -63,7 +66,7 @@ export class World {
   /** 從第 s-1 步走到第 s 步。沒有變化就回傳同一個物件 */
   next(st, s, done) {
     if (st.k === DOWN) {
-      if (s >= st.n + R.down) return { k: STAND, n: st.n + R.down, x: st.rx, d: st.rd, im: st.n + R.down + R.immune };
+      if (s >= st.n + R.down) return { k: STAND, n: st.n + R.down, x: st.rx, d: st.rd, im: st.n + R.down + R.immune, j: st.j || 0 };
       if (st.c !== 'car' && s < st.n + R.down - 30) { const p = this.pos(st, s), c = roadAt(p.d) && this.hitCar(p.x, p.d, 0, s); if (c) return this.fall(st, s, 'car', { car: c }); } // 倒在馬路上又被車撞到：一樣飛回人行道
       return st;
     }
@@ -73,16 +76,16 @@ export class World {
     }
     if (st.k === HOP) {
       if (!done) { const o = this.hitObs(p.x, p.d, p.y); if (o) return this.fall(st, s, 'trip'); }
-      if (s >= st.n + st.T) { const l = { k: STAND, n: st.n + st.T, x: p.x, d: p.d, im: st.im || 0 }; if (!done && this.puddleAt(p.x, p.d)) return this.fall({ ...l, h: st.h }, s, 'slip'); return l; }
+      if (s >= st.n + st.T) { const l = { k: STAND, n: st.n + st.T, x: p.x, d: p.d, im: st.im || 0, j: st.j || 0 }; if (!done && this.puddleAt(p.x, p.d)) return this.fall({ ...l, h: st.h }, s, 'slip'); return l; }
       return st;
     }
-    return !done && s >= st.n + R.tip ? this.fall(st, s, 'tip', { h: 0 }) : st;
+    return !done && s >= st.n + tipOf(st.j) ? this.fall(st, s, 'tip', { h: 0 }) : st;
   }
 }
 
 /** 一位玩家：保留最近幾段，才能回到剛才某一步重算（訪客的動作會晚一點到） */
 export class Player {
-  constructor(world, id, slot) { this.w = world; this.id = id; this.slot = slot; const p = world.t.slot(slot); this.hist = [{ k: STAND, n: 0, x: p.x, d: p.d, im: R.immune }]; this.n = 0; this.fin = null; this.far = 0; this.q = 0; this.gone = false; this.rev = 0; }
+  constructor(world, id, slot) { this.w = world; this.id = id; this.slot = slot; const p = world.t.slot(slot); this.hist = [{ k: STAND, n: 0, x: p.x, d: p.d, im: R.immune, j: 0 }]; this.n = 0; this.fin = null; this.far = 0; this.q = 0; this.gone = false; this.rev = 0; }
   get st() { return this.hist[this.hist.length - 1]; }
   /** 第 s 步時是哪一段 */
   at(s) { const H = this.hist; for (let i = H.length - 1; i >= 0; i--) if (H[i].n <= s) return H[i]; return H[0]; }
@@ -98,7 +101,7 @@ export class Player {
   }
   canHop(n) { return this.fin == null && this.st.k === STAND && n - this.st.n >= R.land && n >= 0; }
   /** 第 n 步放開跳躍鍵：p 是第幾步按下的，h 是方向。要先走到第 n 步 */
-  hop(n, p, h) { if (!this.canHop(n)) return null; const s = this.st, c = chargeOf(s, p, n), st = { k: HOP, n, x: s.x, d: s.d, h, c, ...hopOf(c), im: s.im }; this.push(st); return st; }
+  hop(n, p, h) { if (!this.canHop(n)) return null; const s = this.st, c = chargeOf(s, p, n), st = { k: HOP, n, x: s.x, d: s.d, h, c, ...hopOf(c), im: s.im, j: (s.j || 0) + 1 }; this.push(st); return st; }
   /** 回到第 n 步 */
   rewind(n) { if (n >= this.n) return; while (this.hist.length > 1 && this.st.n > n) this.hist.pop(); this.n = n; if (this.fin != null && this.fin > n) this.fin = null; this.rev++; }
   /** 直接換成房主給的狀態 */
@@ -126,7 +129,7 @@ export class Race {
   /** 收到一跳。訪客的會晚到，所以回到當時重算。回傳 'ok'、'wait' 或拒絕的原因 */
   hop(id, m, own) {
     const P = this.players.get(id); if (!P || P.gone || this.over) return 'none'; if (m.q <= P.q) return 'old';
-    if (m.n > this.n) { if (m.n > this.n + 30) return 'time'; if (this.wait.filter(o => o[0] === id).length > 4) return 'busy'; this.wait.push([id, m]); return 'wait'; } if (m.n < this.n - LATE) return 'time';
+    if (m.n > this.n) { if (m.n > this.n + LATE) return 'time'; /* 房主的畫面頓一下，訪客就會超前；先排隊，走到那一步再算 */ if (this.wait.filter(o => o[0] === id).length > 4) return 'busy'; this.wait.push([id, m]); return 'wait'; } if (m.n < this.n - LATE) return 'time';
     const S = P.at(m.n), was = P.st; if (S.k !== STAND || m.n - S.n < R.land || P.fin != null || (was.k === DOWN && was.c === 'hit' && was.n > S.n)) return 'state'; // 當時不是站著，或已經被別人撞倒
     if (!own && Math.hypot(m.x - S.x, m.d - S.d) > .06) return 'place';
     const N = this.n; P.rewind(m.n); if (!P.hop(m.n, m.p, m.h)) { P.advance(N); return 'state'; } P.q = m.q; for (let s = m.n + 1; s <= N; s++) { P.advance(s); if (s > N - 30) for (const o of this.players.values()) if (o !== P && knock(P, o, s)) { this.hits++; o.advance(N); P.advance(N); s = N; break; } } return 'ok';

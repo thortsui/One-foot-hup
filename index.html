@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>單腳跳過街</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="用一隻腳跳過 150 公尺的人行道：躲箱子、積水、路人和車子。一個人玩，或和朋友連線比賽。">
+<meta name="description" content="用一隻腳跳過 100 公尺的人行道：躲箱子、積水、路人和車子。一個人玩，或和朋友連線比賽。">
 <meta name="theme-color" content="#4fa6e0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
 
 <div id="hud" hidden>
   <div id="top">
-    <div id="nums"><b id="dist">0</b><span> / 150 公尺</span><i id="place" hidden></i><time id="clock">0.0</time></div>
+    <div id="nums"><b id="dist">0</b><span> / 100 公尺</span><i id="place" hidden></i><time id="clock">0.0</time></div>
     <div id="line"><div id="fill"></div><div id="marks"></div><div id="dots"></div></div>
   </div>
   <div id="signal" hidden><i></i><b></b></div>
@@ -35,7 +35,7 @@
 
 <div id="pad" hidden>
   <div id="zone"><div id="base"><div id="knob"></div></div><small>方向</small></div>
-  <div id="bal" aria-hidden="true"><svg viewBox="0 0 100 60"><path class="a" d="M10 52A40 40 0 0 1 90 52"/><path class="b" d="M10 52A40 40 0 0 1 22 23.7"/></svg><i id="needle"></i><small>平衡</small></div>
+  <div id="bal" aria-hidden="true"><svg viewBox="0 0 100 60"><path class="a" d="M10 52A40 40 0 0 1 90 52"/><path class="b" id="red" d="M10 52A40 40 0 0 1 12.9 37"/></svg><i id="needle"></i><small>平衡</small></div>
   <div id="jump"><svg viewBox="0 0 120 120"><circle class="a" cx="60" cy="60" r="54"/><circle class="b" id="ring" cx="60" cy="60" r="54"/></svg><b>跳</b><small>按久跳遠</small></div>
 </div>
 

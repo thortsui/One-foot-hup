@@ -12,7 +12,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #nums b { font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 #nums time { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 800; }
 #place { font-style: normal; background: var(--sun); color: var(--ink); text-shadow: none; border-radius: 9px; padding: 2px 8px; font-weight: 900; font-size: 15px; }
-#place:not([hidden]) ~ time { font-size: 16px; } #nums.race span { font-size: 0; } #nums.race span::after { content: "/ 150"; font-size: 14px; }
+#place:not([hidden]) ~ time { font-size: 16px; } #nums.race span { font-size: 0; } #nums.race span::after { content: "/ 100"; font-size: 14px; }
 #line { position: relative; height: 10px; margin-top: 8px; border-radius: 5px; background: #ffffff66; box-shadow: 0 1px 4px #14304a55; }
 #fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 5px; background: var(--brick); }
 #marks i { position: absolute; top: 0; height: 100%; background: repeating-linear-gradient(90deg, #fff 0 2px, #3c4653 2px 4px); }
@@ -49,9 +49,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #jump.on { transform: translateY(5px) scale(.97); box-shadow: 0 2px 0 #c08a00; } #jump.full { background: #ff8a2b; }
 #jump b { font-size: 50px; font-weight: 900; line-height: 1; } #jump small { font-size: 14px; font-weight: 800; }
 #jump svg { position: absolute; inset: -9px; transform: rotate(-90deg); pointer-events: none; } #jump circle { fill: none; stroke-width: 7; } #jump .a { stroke: #ffffff80; } #jump .b { stroke: #e5352b; stroke-dasharray: 339.3; stroke-dashoffset: 339.3; }
-#bal { position: absolute; left: 50%; bottom: calc(24px + var(--b)); width: 66px; height: 66px; margin-left: -37px; filter: drop-shadow(0 1px 3px #0007); }
-#bal path { fill: none; stroke-width: 9; stroke-linecap: round; } #bal .a { stroke: #fff; } #bal .b { stroke: #f04438; }
-#needle { position: absolute; left: 50%; bottom: 29px; width: 6px; height: 30px; margin-left: -3px; border-radius: 3px; background: var(--ink); border: 1px solid #fff; transform-origin: 50% 100%; } #bal small { left: 0; right: 0; bottom: 0; text-align: center; }
+#bal { position: absolute; left: 50%; bottom: calc(24px + var(--b)); width: 70px; height: 66px; margin-left: -39px; filter: drop-shadow(0 1px 3px #0007); }
+#bal svg { display: block; overflow: visible; } #bal path { fill: none; stroke-width: 9; stroke-linecap: round; } #bal .a { stroke: #fff; } #bal .b { stroke: #f04438; stroke-linecap: butt; }
+#needle { position: absolute; left: 50%; bottom: 29.6px; width: 6px; height: 31px; margin-left: -3px; border-radius: 3px; background: var(--ink); border: 1px solid #fff; transform-origin: 50% 100%; } #bal small { left: 0; right: 0; bottom: 0; text-align: center; }
 
 /* 面板 */
 #panel { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: calc(66px + var(--t)) calc(16px + var(--r)) calc(18px + var(--b)) calc(16px + var(--l)); overflow-y: auto; touch-action: pan-y; }

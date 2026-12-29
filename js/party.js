@@ -29,12 +29,12 @@ export class Party {
   hostUp() {
     const { room } = this; this.names.set(1, this.name);
     room.handler = (t, d, from) => t === 'hi' ? (this.names.set(from, cleanName(d.name)), this.sayNames(), this.emit('list'), { ok: 1, ...this.full() }) : t === 't' ? { ok: 1, ms: this.clock.ms } : { no: 'bad' };
-    room.on('msg', (t, d, from) => { if (t !== 'hop' || this.phase !== 'race' || !this.race) return; const r = this.race.hop(from, d); this.heard(from, d.n); if (r !== 'ok' && r !== 'wait' && r !== 'old' && r !== 'none') this.fix(from, r); });
+    room.on('msg', (t, d, from) => { if (t !== 'hop' || this.phase !== 'race' || !this.race) return; const r = this.race.hop(from, d); if (r === 'time') (this.stat.late ||= []).push(Math.round(this.race.n - d.n)); this.heard(from, d.n); if (r !== 'ok' && r !== 'wait' && r !== 'old' && r !== 'none') this.fix(from, r); });
     room.on('cast', (d, from) => this.hold.set(from, d)); room.on('resume', () => this.clock.go());
   }
   sayNames() { this.room.send('names', [...this.names]); }
   full() { return { ph: this.phase, seed: this.track && this.track.seed, ids: this.race && this.race.list.map(P => P.id), slots: this.race && this.race.list.map(P => P.slot), ms: this.clock.ms, ps: this.race && this.race.list.map(pack), first: this.race && this.race.first, nm: [...this.names], table: this.table, round: this.round }; }
-  fix(id, why) { this.stat.fix++; const P = this.race.players.get(id); if (P) this.room.send('fix', { why, ...pack(P) }, id); }
+  fix(id, why) { this.stat.fix++; (this.stat.why ||= []).push(why); const P = this.race.players.get(id); if (P) this.room.send('fix', { why, ...pack(P) }, id); }
   /** 開始一局：在線上的人都參加 */
   start() {
     const ids = [...this.room.players.values()].filter(p => p.on).map(p => p.id).sort((a, b) => a - b); this.track = new Track(this.o.seed ?? newSeed()); this.race = new Race(this.track, ids); this.world = this.race.w; this.players = this.race.players; this.first = this.table = null; this.q = 0; this.round++; this.hold.clear(); this.lag.clear(); this.sent.clear(); for (const P of this.race.list) this.sent.set(P.id, P.rev);
