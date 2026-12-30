@@ -13,7 +13,7 @@ export async function loadAll(progress = () => { }) {
   let list = {}; try { list = (await (await fetch('assets/models.json')).json()).models; } catch (e) { console.warn('讀不到模型清單，改用簡單形狀', e); }
   const L = new GLTFLoader(), names = Object.keys(list).filter(n => !SKIP.has(n)), all = names.reduce((s, n) => s + (list[n].bytes || 1), 0); let got = 0, i = 0; const seen = new Map();
   const work = async () => { while (i < names.length) { const n = names[i++], o = list[n]; let scene; try { scene = (await L.loadAsync('assets/' + o.file)).scene; } catch (e) { console.warn('模型載入失敗，改用方塊：' + n, e); scene = box(o.size, o.kind); }
-    const skinned = o.kind === 'player' || o.kind === 'pedestrian'; scene.traverse(m => { if (!m.isMesh) return; if (!skinned) { let k = seen.get(m.material.uuid); if (!k) seen.set(m.material.uuid, k = cheap(m.material)); m.material = k; } else { m.material.roughness = Math.max(.7, m.material.roughness ?? .8); m.material.metalness = 0; m.material.envMapIntensity = .5; m.frustumCulled = false; } }); scene.updateMatrixWorld(true);
+    const skinned = o.kind === 'player' || o.kind === 'pedestrian' || o.kind === 'dog'; scene.traverse(m => { if (!m.isMesh) return; if (!skinned) { let k = seen.get(m.material.uuid); if (!k) seen.set(m.material.uuid, k = cheap(m.material)); m.material = k; } else { m.material.roughness = Math.max(.7, m.material.roughness ?? .8); m.material.metalness = 0; m.material.envMapIntensity = .5; m.frustumCulled = false; } }); scene.updateMatrixWorld(true);
     models[n] = { scene, ...o }; got += o.bytes || 1; progress(got / all); } };
   await Promise.all(Array.from({ length: 6 }, work)); return models;
 }

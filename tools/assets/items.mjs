@@ -31,6 +31,8 @@ const house = (arcade, floors, roof, note, extra = []) => ({ kind: 'building', f
 const ped = (id, note, o = {}) => ({ kind: 'pedestrian', id, tris: 4000, scale: 1.08, note: `行人：${note}`, ...o });
 const big = '要繞過：', ok = '可跳過：';
 
+const dog = (coat, note) => ({ kind: 'dog', id: 'al_dog_shiba', tris: 3400, scale: 1.15, coat, note });
+
 export const ITEMS = {
   // ---------- 玩家 ----------
   student_a: {
@@ -55,6 +57,10 @@ export const ITEMS = {
   ped_auntie: ped('people_pose_marketaunt', '捲髮、繫腰包的阿姨'),
   ped_uncle: ped('people_pose_shortboss', '穿橘背心的阿伯'),
   ped_shopper: ped('people_modern_grocery_mom', '兩手提購物袋的媽媽', { tris: 5000 }),
+
+  // ---------- 狗 ----------
+  dog_orange: dog(null, '橘色柴犬（原色）'),
+  dog_black: dog('black', '黑色柴犬：橘毛改成黑色，保留淺色眉點、臉頰、胸口、腳'),
 
   // ---------- 車 ----------
   car_sedan: { kind: 'car', from: [{ id: 've_sedan' }], tris: 4200, note: '小轎車（藍）' },

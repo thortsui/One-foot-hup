@@ -270,6 +270,82 @@
     "bag_0"
    ]
   },
+  "dog_orange": {
+   "file": "models/dog_orange.glb",
+   "kind": "dog",
+   "size": [
+    0.26,
+    0.63,
+    0.85
+   ],
+   "note": "橘色柴犬（原色）",
+   "tris": 3399,
+   "bytes": 84504,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "frontUpper.L",
+    "frontLower.L",
+    "backUpper.L",
+    "backLower.L",
+    "backFoot.L",
+    "ear.L_0",
+    "ear.L_1",
+    "frontUpper.R",
+    "frontLower.R",
+    "backUpper.R",
+    "backLower.R",
+    "backFoot.R",
+    "ear.R_0",
+    "ear.R_1",
+    "tail_0",
+    "tail_1",
+    "tail_2",
+    "tail_3",
+    "jaw"
+   ]
+  },
+  "dog_black": {
+   "file": "models/dog_black.glb",
+   "kind": "dog",
+   "size": [
+    0.26,
+    0.63,
+    0.85
+   ],
+   "note": "黑色柴犬：橘毛改成黑色，保留淺色眉點、臉頰、胸口、腳",
+   "tris": 3399,
+   "bytes": 84388,
+   "bones": [
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "frontUpper.L",
+    "frontLower.L",
+    "backUpper.L",
+    "backLower.L",
+    "backFoot.L",
+    "ear.L_0",
+    "ear.L_1",
+    "frontUpper.R",
+    "frontLower.R",
+    "backUpper.R",
+    "backLower.R",
+    "backFoot.R",
+    "ear.R_0",
+    "ear.R_1",
+    "tail_0",
+    "tail_1",
+    "tail_2",
+    "tail_3",
+    "jaw"
+   ]
+  },
   "car_sedan": {
    "file": "models/car_sedan.glb",
    "kind": "car",

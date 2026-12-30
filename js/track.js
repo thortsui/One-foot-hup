@@ -1,5 +1,5 @@
 // 賽道：馬路、雜物、積水、行人、車流。全部由「種子＋比賽時間」算出來，不依賴畫面，所有裝置算出來都一樣
-import { MAP, RULE, LIGHT, OBS, WET, CARS } from './config.js';
+import { MAP, RULE, LIGHT, OBS, WET, CARS, DOG } from './config.js';
 
 /** 可重現的亂數 */
 export function rng(seed) { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -39,8 +39,8 @@ export class Track {
     this.phase = r() * LIGHT.cycle; this.roads = ROADS.filter(q => q.b > s && q.a < this.goal);
     // 每局的「個性」：雜物多寡、箱子比例、積水、行人頻率
     this.mood = { stuff: .8 + r() * .5, box: .6 + r() * 1.6, wet: .6 + r() * .9, people: .7 + r() * .9 };
-    this.obs = []; this.puddles = []; this.peds = []; this.dropped = 0; this.flow = new Map();
-    this.fill(r); this.tidy(); this.crowd(rng(hash(this.seed, 2)));
+    this.obs = []; this.puddles = []; this.peds = []; this.dogs = []; this.dropped = 0; this.flow = new Map();
+    this.fill(r); this.tidy(); for (let i = 0; i < 8 && this.dogs.length < 2; i++) { this.busy = []; this.peds = []; this.dogs = []; this.walkDogs(rng(hash(this.seed, 3, i))); } this.crowd(rng(hash(this.seed, 2))); this.tables = this.busy = null; // 先放遛狗的人，路人再避開他們
     this.obs.sort((a, b) => a.d - b.d); this.puddles.sort((a, b) => a.d - b.d);
   }
   /** 難度 0～1：看這一局跳了多遠，不是看地圖位置 */
@@ -101,24 +101,41 @@ export class Track {
     const lo = this.start - 12, hi = Math.min(this.goal + 45, MAP.length + 10);
     for (const [bi, B] of BLOCKS.entries()) {
       const a = Math.max(lo, B.a + 1), b = Math.min(hi, B.b - 1), doors = SHOPS[bi].filter(d => d > a && d < b - .5); if (b - a < 12 || doors.length < 3) continue; const h = this.hard((a + b) / 2), solid = { a: a - 1, F: this.field(a - 1, b + 1) }; let n = (b - a) / (7.4 - h * 2.6) * this.mood.people * (.85 + r() * .3); n = Math.floor(n) + (r() < n % 1 ? 1 : 0);
-      for (let k = 0, tries = 0; k < n && tries < 120; tries++) {
+      for (let k = 0, tries = 0; k < n && tries < 260; tries++) {
         const p = doors[Math.floor(r() * doors.length)], q = doors[Math.floor(r() * doors.length)], x = -2.3 + r() * 4.6, v = .8 + r() * .55, look = Math.floor(r() * 1e6); if (Math.abs(p - q) < 7 || this.nearStart(p, q)) continue;
         const pts = this.stroll(p, q, x, solid); if (!pts) continue; const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
         // 全部的人用同樣的週期（24 或 48 秒）循環，才能一次確認「永遠不會互撞」；出門時間換幾次試試看
-        const use = len[len.length - 1] / v, P = { i: this.peds.length, pts, len, v, off: 0, look, period: use < WALK / 2 - 1.5 ? WALK / 2 : WALK }; if (use > WALK - 1) continue; const t0 = r(); for (let e = 0; e < 8; e++) { P.off = (t0 + e / 8) % 1 * P.period; if (!this.peds.some(o => this.meet(P, o))) { this.peds.push(P); k++; break; } }
+        const use = len[len.length - 1] / v, P = { i: this.peds.length, pts, len, v, off: 0, look, period: use < WALK / 2 - 1.5 ? WALK / 2 : WALK }; if (use > WALK - 1) continue; const t0 = r(); for (let e = 0; e < 8; e++) { P.off = (t0 + e / 8) % 1 * P.period; if (!this.busy.some(o => this.meet(P, o))) { this.busy.push(P); this.peds.push(P); k++; break; } }
       }
-    } this.tables = null;
+    }
+  }
+  /** 遛狗的人：每局 2～3 組，平均分在賽道上，在人行道上來回繞圈。主人也是行人（同樣會繞雜物、不和別人互撞），狗沿著同一條路走在前面 */
+  walkDogs(r) {
+    const n = r() < .5 ? 2 : 3, zones = [], lo = this.start + 8, hi = this.goal - 2, fields = new Map();
+    for (let k = 0; k < n; k++) for (let tries = 0; tries < 160; tries++) {
+      const c = tries < 80 ? lo + (hi - lo) * (k + .5) / n + (r() - .5) * (12 + tries * .5) : lo + (hi - lo) * r(), bi = BLOCKS.findIndex(B => c > B.a && c < B.b); if (bi < 0) continue; const B = BLOCKS[bi], doors = SHOPS[bi].filter(d => d > Math.max(lo, B.a + 1) && d < Math.min(hi, B.b - 1.5) && Math.abs(d - c) < 10); if (doors.length < 2) continue;
+      const p = doors[Math.floor(r() * doors.length)], q = doors[Math.floor(r() * doors.length)], a = Math.min(p, q) - 2.5, b = Math.max(p, q) + 2.5; if (Math.abs(p - q) < (tries < 80 ? 7 : 3.5) || zones.some(z => a < z[1] && b > z[0])) continue; // 兩隻狗的地盤不重疊
+      if (!fields.has(bi)) fields.set(bi, { a: B.a, F: this.field(B.a, Math.min(B.b, hi + 3)) }); const x = -1.9 + r() * 3.8, F = fields.get(bi), line = e => Math.round((e[0] + 2.3) / .23), go = this.stroll(p, q, x, F, {}), back = go && this.stroll(q, p, x < 0 ? x + 1.6 : x - 1.6, F, { from: line(go[go.length - 1]), to: line(go[0]) }); if (!back) continue;
+      const pts = [...go, ...back.slice(1)]; const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); // 去程、回程走不同條線，頭尾相接
+      const L = len[len.length - 1], period = L < 19 ? WALK / 2 : WALK, P = { i: this.peds.length, pts, len, v: L / period * (1 - 1e-9), off: 0, look: Math.floor(r() * 1e6), period, dog: this.dogs.length }, t0 = r();
+      P.off = t0 * period; this.busy.push(P, { ...P, off: P.off + DOG.heel / P.v }); this.peds.push(P); // 主人和狗都不能和路人撞在一起
+      this.dogs.push({ i: this.dogs.length, ped: P, black: r() < .5, lo: a, hi: b }); zones.push([a, b]); break;
+    }
+  }
+  /** 第 i 隻狗平常走路的位置：{x,d,h,s, ox,od 主人的位置}；s 給腳步用 */
+  dogAt(i, t) {
+    const p = this.dogs[i].ped, o = pedPos(p, t), e = p.len[p.len.length - 1], s = o.s + DOG.heel, [x, d] = along(p, mod(s, e)), b = along(p, mod(s - .25, e)), f = along(p, mod(s + .25, e)); return { x, d, h: face(b, f), s, v: p.v, ox: o.x, od: o.d };
   }
   /** 不穿過起跑線，避免一開始就被撞 */
   nearStart(p, q) { const a = p - this.start, b = q - this.start; return Math.abs(a) < 2.5 || Math.abs(b) < 2.5 || a * b < 0; }
-  /** 從 p 號門走到 q 號門的路線，盡量走在 x 這條線上，遇到雜物就繞開；沒有路回傳 null */
-  stroll(p, q, x, solid) {
+  /** 從 p 號門走到 q 號門的路線，盡量走在 x 這條線上，遇到雜物就繞開；沒有路回傳 null。o＝不進店、只在人行道上走（遛狗用）：{from, to} 指定頭尾在第幾條線 */
+  stroll(p, q, x, solid, o) {
     const { F, a: A } = solid, N = 21, X = i => -2.3 + i * .23, free = (x0, d0, x1, d1) => { // 查格子：離東西至少 0.39 公尺（行人半徑加一點）
       const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(d1 - d0)) / .2); for (let i = 0; i <= n; i++) { const u = i / n, k = Math.round((d0 + (d1 - d0) * u - A) / F.S) * F.nx + Math.max(0, Math.round((x0 + (x1 - x0) * u + MAP.half) / F.S)); if (F.D[k] < .39) return false; } return true; };
-    const n = Math.max(2, Math.round(Math.abs(q - p) / .8)), D = j => p + (q - p) * j / n, want = i => Math.abs(X(i) - x) * .35; let C = Array.from({ length: N }, (_, i) => free(-3.2, p, X(i), p) ? want(i) : 1e9); const back = [];
-    for (let j = 1; j <= n; j++) { const E = new Array(N).fill(1e9), K = new Array(N).fill(-1); for (let i = 0; i < N; i++) for (let e = Math.max(0, i - 3); e <= Math.min(N - 1, i + 3); e++) { const c = C[e] + Math.abs(e - i) * .4 + want(i) * .5; if (C[e] < 1e8 && c < E[i] && free(X(e), D(j - 1), X(i), D(j))) { E[i] = c; K[i] = e; } } C = E; back.push(K); }
-    let m = -1; for (let i = 0; i < N; i++) if (C[i] < 1e8 && (m < 0 || C[i] < C[m]) && free(-3.2, q, X(i), q)) m = i; if (m < 0) return null; const L = [[X(m), q]]; for (let j = n; j > 0; j--) { m = back[j - 1][m]; L.unshift([X(m), D(j - 1)]); }
-    const o = [[-6.9, p]]; L.forEach((e, i) => { const a = L[i - 1], b = L[i + 1]; if (a && b && Math.abs(a[0] + b[0] - 2 * e[0]) < 1e-6) return; o.push(e); }); o.push([-6.9, q]); return o; // 一直線的點不用留
+    const n = Math.max(2, Math.round(Math.abs(q - p) / .8)), D = j => p + (q - p) * j / n, want = i => Math.abs(X(i) - x) * .35; let C = Array.from({ length: N }, (_, i) => (o ? (o.from ?? i) === i && free(X(i), p, X(i), p) : free(-3.2, p, X(i), p)) ? want(i) : 1e9), W = o ? 5 : 3; const back = [];
+    for (let j = 1; j <= n; j++) { const E = new Array(N).fill(1e9), K = new Array(N).fill(-1); for (let i = 0; i < N; i++) for (let e = Math.max(0, i - W); e <= Math.min(N - 1, i + W); e++) { const c = C[e] + Math.abs(e - i) * .4 + want(i) * .5; if (C[e] < 1e8 && c < E[i] && free(X(e), D(j - 1), X(i), D(j))) { E[i] = c; K[i] = e; } } C = E; back.push(K); }
+    let m = -1; for (let i = 0; i < N; i++) if (C[i] < 1e8 && (m < 0 || C[i] < C[m]) && (o ? (o.to ?? i) === i : free(-3.2, q, X(i), q))) m = i; if (m < 0) return null; const L = [[X(m), q]]; for (let j = n; j > 0; j--) { m = back[j - 1][m]; L.unshift([X(m), D(j - 1)]); }
+    const T = []; L.forEach((e, i) => { const a = L[i - 1], b = L[i + 1]; if (a && b && Math.abs(a[0] + b[0] - 2 * e[0]) < 1e-6) return; T.push(e); }); return o ? T : [[-6.9, p], ...T, [-6.9, q]]; // 一直線的點不用留
   }
   /** 兩個行人會不會撞在一起：週期固定，比對一輪裡每 0.25 秒的位置就夠了 */
   meet(a, b) {

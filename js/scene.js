@@ -1,8 +1,8 @@
 // 街道畫面：雨停後的白天。只讀遊戲狀態，不改規則。街景固定，雜物、行人、車子依每局的賽道畫；物件只畫玩家附近這一段
 import * as THREE from 'three';
 import { Stamp, models } from './assets.js';
-import { Student, Walker } from './rig.js';
-import { MAP, OBS, CARS, COLORS, LIGHT, RULE as R } from './config.js';
+import { Student, Walker, Shiba } from './rig.js';
+import { MAP, OBS, CARS, COLORS, LIGHT, RULE as R, DOG } from './config.js';
 import { ROADS, BLOCKS, SHOPS, rng, hash } from './track.js';
 import { STAND, HOP, DOWN, hopOf, chargeOf, apex, posOf } from './rules.js';
 
@@ -18,7 +18,7 @@ export class Scene {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); this.maxDpr = Math.min(window.devicePixelRatio || 1, 1.75); this.dpr = this.maxDpr; r.setPixelRatio(this.dpr); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NoToneMapping;
     const S = this.s = new THREE.Scene(); S.fog = new THREE.Fog(0xcfe6f2, 46, 104); S.background = new THREE.Color(0xcfe6f2); this.cam = new THREE.PerspectiveCamera(60, 1, .1, 420); this.look = new THREE.Vector3(); this.camPos = null;
     S.add(new THREE.HemisphereLight(0xdff1ff, 0x9a8f80, 1.75)); const L = this.sun = new THREE.DirectionalLight(0xfff1d6, 2.3); L.castShadow = true; L.shadow.mapSize.set(1024, 1024); Object.assign(L.shadow.camera, { left: -9, right: 9, top: 13, bottom: -9, near: 1, far: 46 }); L.shadow.bias = -.0006; L.shadow.normalBias = .03; S.add(L, L.target);
-    this.sky(); this.env(); this.avatars = new Map(); this.walkers = []; this.at = null; this.track = null; this.slow = 0; this.shake = 0;
+    this.sky(); this.env(); this.avatars = new Map(); this.walkers = []; this.dogs = []; this.at = null; this.track = null; this.slow = 0; this.shake = 0;
   }
   /* ---------- 天空：雨剛停，亮藍色、有雲和彩虹 ---------- */
   sky() {
@@ -84,7 +84,7 @@ export class Scene {
   /* ---------- 換一局 ---------- */
   load(track, ids, me, names) {
     this.track = track; this.at = null; this.camPos = null; this.gate.position.z = -track.goal; this.begin.position.set(0, .008, -track.start - .35); this.me = me; for (const a of this.avatars.values()) this.drop(a); this.avatars.clear(); for (const id of ids) { const a = new Student(COLORS[id]); this.world.add(a.root); const o = { id, a, shade: this.blob(), tag: id === me ? null : this.tag(names(id), id), ox: 0, od: 0, st: null }; if (o.tag) this.world.add(o.tag); this.avatars.set(id, o); }
-    for (const w of this.walkers) { this.world.remove(w.w.root); this.free(w.w); } const P = ['ped_office_m', 'ped_auntie', 'ped_shopper', 'ped_grandpa', 'ped_office_f', 'ped_uncle']; this.walkers = track.peds.map(p => { const w = new Walker(P[(p.look + p.i) % 6]); w.root.visible = false; this.world.add(w.root); return { p, w, shade: null }; });
+    for (const w of this.walkers) { this.world.remove(w.w.root); this.free(w.w); } const P = ['ped_office_m', 'ped_auntie', 'ped_shopper', 'ped_grandpa', 'ped_office_f', 'ped_uncle']; const O = ['ped_auntie', 'ped_grandpa', 'ped_office_f', 'ped_uncle']; this.walkers = track.peds.map(p => { const w = new Walker(p.dog != null ? O[(p.look + p.dog) % 4] : P[(p.look + p.i) % 6]); w.root.visible = false; this.world.add(w.root); return { p, w, shade: null }; }); for (const o of this.dogs) { o.a.remove(this.world); this.free(o.a); } this.dogs = track.dogs.map(o => { const a = new Shiba(o.black); a.add(this.world); a.show(false); return { o, a, key: null }; });
   }
   /** 骨架的貼圖要自己放掉，不然每局會多占一些記憶體 */
   free(b) { b.root.traverse(m => { if (m.isSkinnedMesh) m.skeleton.dispose(); }); }
@@ -116,8 +116,14 @@ export class Scene {
       const hold = id === own ? G.hold : (h => h && h.p >= 0 && s >= h.p ? h : null)(S.chargeOf(id)); o.a.pose(st, s, q, hold, P.fin != null && P.fin <= s, dt, S.N < 0 || G.idle, G.idle); o.shade.visible = true; o.shade.position.set(q.x + (st.k === DOWN ? 0 : .03), .014, -q.d); const z = (st.k === DOWN ? 1.1 : .62) * (1 - Math.min(.5, q.y * .5)); o.shade.scale.set(z, 1, z); o.shade.material.opacity = .85 - Math.min(.5, q.y * .6); if (o.tag) { o.tag.visible = true; o.tag.position.set(q.x, q.y + 1.98 - (st.k === DOWN ? .9 : 0), -q.d); } if (id === (G.watch || own)) { W = { ...q }; this.wst = st; if (st.k === DOWN) { W.x += Math.sin(o.a.dir) * o.a.mid; W.d += Math.cos(o.a.dir) * o.a.mid; } } // 倒下時鏡頭看身體中間
     }
     if (!W) W = { x: 0, d: this.track.start, y: 0 }; for (const e of ev) if (e.st.k === DOWN && e.st.c === 'ped') { const a = this.walkers[e.st.w]; if (a) a.w.hit = { n: e.st.n, x: e.st.rx, d: e.st.rd }; }
-    const near = new Map(this.track.pedsAt(t).map(p => [p.i, p])); for (const { p, w: b } of this.walkers) { const q = near.get(p.i), on = !!q && q.d > W.d - BACK && q.d < W.d + 48 && q.x > -6.7; b.root.visible = on; if (on) { b.pose(q, S.N); b.shadow(Math.abs(q.d - W.d - 3) < 15); } } // 遠處的人不畫影子，省繪製次數
+    const near = new Map(this.track.pedsAt(t).map(p => [p.i, p])); for (const { p, w: b } of this.walkers) { const q = near.get(p.i), on = !!q && q.d > W.d - BACK && q.d < W.d + 48 && q.x > -6.7; b.root.visible = on; if (on) { b.pose(q, S.N); b.shadow(Math.abs(q.d - W.d - 3) < 15); } } this.pets(S, own, W, dt); // 遠處的人不畫影子，省繪製次數
     this.section(W.d); this.traffic(t, W.d); this.signals(t); this.marker(G, S); this.particles(dt, ev); this.camera(W, G, dt); this.r.render(this.s, this.cam); return ev;
+  }
+  /** 柴犬。一隻狗同時對好幾個人叫的時候，先演對自己的那一次，再來是最近叫的；咬到誰由規則決定，每台都一樣 */
+  pets(S, own, W, dt) {
+    const w = S.world, hand = this.hand ||= new THREE.Vector3(); this.barks = []; const L = []; if (S.N > 0) for (const [id, P] of S.players) { if (P.gone) continue; const s = Math.max(0, Math.min(S.viewTime(id), Math.max(P.n + 1, P.st.n + 1))), st = P.at(s), g = w.bark(st, s); if (g && s - g.e < DOG.warn + DOG.rush + DOG.hold + DOG.back) L.push({ id, s, st, g, mine: id === own }); } L.sort((a, b) => b.mine - a.mine || b.g.e - a.g.e);
+    for (const D of this.dogs) { const { o, a } = D, b = this.walkers[o.ped.i]?.w; if (!b || !this.track.dogs.length) { a.show(false); continue; } const c = L.find(e => e.g.i === o.i), late = c ? S.N - c.s : 0, base = this.track.dogAt(o.i, S.N / R.hz), on = b.root.visible && base.d < W.d + 34; a.show(on); if (c) { const k = c.id + '.' + c.g.e; if (D.key !== k) { D.key = k; if (c.s - c.g.e < 20) this.barks.push({ mine: c.mine }); } } if (!on) continue; let q = c ? w.dogPos(o.i, c.s, c.st, c.g) : { ...base, act: 'walk', k: 0 }; if (late > 1) q = { ...q, x: q.x + base.x - this.track.dogAt(o.i, c.s / R.hz).x, d: q.d + base.d - this.track.dogAt(o.i, c.s / R.hz).d }; // 別人的畫面晚一點播，狗的位置補上這段時間主人走的路
+      const pull = clamp((Math.hypot(q.x - base.ox, q.d - base.od) - .8) / 1); b.hold(pull); (b.B.handR || b.root).getWorldPosition(hand); if (!b.ok) hand.y = .9; else hand.y -= .06; const p = c && w.pos(c.st, c.s); a.pose(q, p, S.N, dt, hand, this.cam); a.shadow(Math.abs(q.d - W.d - 3) < 12); }
   }
   marker(G, S) {
     const P = S.own, h = G.hold, on = P && h && P.st.k === STAND && P.fin == null && S.N > 0; this.aim.visible = this.dots.visible = !!on; if (!on) return; const st = P.st, c = chargeOf(st, h.p, S.N), H = hopOf(c), e = { ...st, k: HOP, n: 0, h: h.h, ...H }, w = S.world, M = new THREE.Matrix4(), p = w.pos(e, H.T), col = c >= 1 ? 0xff7a1a : c > .55 ? 0xffe14a : 0xffffff; this.aim.position.set(p.x, .03, -p.d); this.aim.scale.setScalar(1 + (c >= 1 ? Math.sin(S.N * .4) * .12 : 0)); this.aim.material.color.set(col); this.dots.material.color.set(col); for (let i = 0; i < 9; i++) { const q = w.pos(e, H.T * (i + 1) / 10); this.dots.setMatrixAt(i, M.makeTranslation(q.x, q.y + .05, -q.d)); } this.dots.instanceMatrix.needsUpdate = true;

@@ -10,8 +10,8 @@ import { STAND, HOP, DOWN, leanOf, chargeOf, rank } from './rules.js';
 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 const BEST = 'hupBest' + MAP.race; // 距離不同，紀錄分開記
-const WHY = { tip: '站太久，往左倒了', trip: '絆到東西了', slip: '踩到積水滑倒了', ped: '撞到路人了', car: '被車撞飛了', hit: '和別人撞在一起了' };
-const TIP = { tip: '跳一下才會回正。跳越多次，紅區越大，越快倒。', trip: '小箱子要蓄滿一點才跳得過，疊高的東西只能繞。', slip: '亮亮的藍色積水不要踩，可以從上面跳過去。', ped: '路人會一直走，看好方向再跳。', car: '等綠燈再過馬路，也要小心右轉的車。' };
+const WHY = { tip: '站太久，往左倒了', trip: '絆到東西了', slip: '踩到積水滑倒了', ped: '撞到路人了', car: '被車撞飛了', hit: '和別人撞在一起了', dog: '被柴犬咬到了' };
+const TIP = { tip: '跳一下才會回正。跳越多次，紅區越大，越快倒。', trip: '小箱子要蓄滿一點才跳得過，疊高的東西只能繞。', slip: '亮亮的藍色積水不要踩，可以從上面跳過去。', ped: '路人會一直走，看好方向再跳。', car: '等綠燈再過馬路，也要小心右轉的車。', dog: '聽到狗叫就快跳開，牽繩拉不到的地方最安全。' };
 const $v = $('view'), hud = new Hud(); let view, S = null, hold = null, buf = null, idle = true, shown = false, wob = 0, tired = false, lock = null, lobby = null, sigOld = null, full = false, tries = 0;
 
 /* ---------- 操作 ---------- */
@@ -59,7 +59,8 @@ function frame(now) {
     if (hold) { hold.h = input.dir; if (P.st.k === DOWN || P.fin != null) { hold = null; S.charge(-1, 0); } else S.charge(hold.p, hold.h); } if (buf) { if (P.canHop(P.n)) { const b = buf; buf = null; jump(P.n, b.h); } else if (P.n > buf.until || P.st.k === DOWN) buf = null; }
   }
   const lead = P ? null : (rank([...S.players.values()])[0] || {}).id, ev = view.frame({ session: S, hold: hold && S.N > 0 ? hold : null, idle, watch: lead, lift: open() && !$('panel').classList.contains('mid') ? idle ? innerHeight < 720 ? .13 : .085 : innerHeight > innerWidth ? .17 : .1 : 0 }, dt); if (idle) return;
-  for (const e of ev) { const mine = e.id === S.me, v = mine ? 1 : .35; if (e.st.k === HOP && !mine) sfx.jump(e.st.c, .3); if (e.was && e.st.k === STAND) e.was.k === HOP ? sfx.land(e.was.c, v) : mine && sfx.up(); if (e.st.k === DOWN) { const c = e.st.c; c === 'car' ? (sfx.crash(v), sfx.horn(v * .8)) : c === 'slip' ? sfx.slip(v) : sfx.fall(v); if (mine) { view.shake = c === 'car' ? .35 : .14; try { navigator.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate(c === 'car' ? [80, 40, 120] : 60); } catch { } if (S.multi) toast(WHY[c] + '，5 秒後起來', 3); } } }
+  for (const e of ev) { const mine = e.id === S.me, v = mine ? 1 : .35; if (e.st.k === HOP && !mine) sfx.jump(e.st.c, .3); if (e.was && e.st.k === STAND) e.was.k === HOP ? sfx.land(e.was.c, v) : mine && sfx.up(); if (e.st.k === DOWN) { const c = e.st.c; c === 'car' ? (sfx.crash(v), sfx.horn(v * .8)) : c === 'slip' ? sfx.slip(v) : sfx.fall(v); if (c === 'dog') sfx.bite(v); if (mine) { view.shake = c === 'car' ? .35 : .14; try { navigator.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate(c === 'car' ? [80, 40, 120] : 60); } catch { } if (S.multi) toast(WHY[c] + '，5 秒後起來', 3); } } }
+  for (const b of view.barks) sfx.bark(b.mine ? 1 : .35);
   const c = hud.count(S.N); if (c) sfx.count(c === '跳！'); const lean = P && P.fin == null && S.N > 0 ? leanOf(P.st, S.N) : 0, ch = hold && P && P.st.k === STAND ? chargeOf(P.st, hold.p, S.N) : 0; if (ch >= 1 && !full) { full = true; sfx.full(); } if (ch < 1) full = false;
   if (P && !tired && P.fin == null && P.st.k === STAND && P.st.j >= R.tire * .75) { tired = true; toast(`跳了 ${P.st.j} 次，紅區變大，更快倒！`, 3); }
   if (lean > .5 && now - wob > 330 - lean * 200) { wob = now; sfx.wobble(lean); } const place = S.multi && P ? rank([...S.players.values()]).findIndex(q => q.id === S.me) + 1 : 0, g = hud.frame(S, P ? S.me : lead, hold, ch, lean, place); if (g && P) { const k = g.walk ? 1 : 0, near = Math.floor(g.left); if (sigOld !== k + '.' + near) { sigOld = k + '.' + near; if (g.walk) sfx.walk(); } }

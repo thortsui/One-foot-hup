@@ -2,7 +2,7 @@
 // 骨頭自己的座標：前方 +Z、左邊 +X。大腿往前＝x 負；小腿往後彎＝x 正；手往外抬＝左 z 正、右 z 負
 import * as THREE from 'three';
 import { person } from './assets.js';
-import { RULE as R } from './config.js';
+import { RULE as R, DOG } from './config.js';
 import { STAND, HOP, DOWN, FLY, leanOf, chargeOf } from './rules.js';
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, smooth = k => (k = clamp(k), k * k * (3 - 2 * k)), PI = Math.PI;
@@ -86,9 +86,44 @@ let starG, starM; function stars() { if (!starG) { const s = new THREE.Shape(); 
 export class Walker extends Body {
   constructor(name) { super(name); this.hit = null; this.skin = []; this.body.traverse(o => { if (o.isMesh) this.skin.push(o); }); }
   shadow(v) { for (const m of this.skin) m.castShadow = v; }
+  /** 遛狗：右手往前拿著牽繩；pull 被狗拉得多用力 0～1。要在 pose 之後呼叫 */
+  hold(pull) { this.set('upperArmR', -.35 - pull * .85, 0, -.12); this.set('lowerArmR', -.75 + pull * .6); this.set('spine', .04 - pull * .16); this.root.updateMatrixWorld(true); }
   /** q：pedPos 的結果；now：第幾步；被玩家撞到時踉蹌一下、回頭看 */
   pose(q, now) {
     this.root.position.set(q.x, 0, -q.d); this.turn.rotation.y = -q.h; const a = q.s / .62 * PI, s = Math.sin(a), c = Math.cos(a); let look = 0, wob = 0; if (this.hit) { const t = (now - this.hit.n) / R.hz; if (t < 0 || t > 3) this.hit = null; else { wob = Math.exp(-t * 2.2) * Math.sin(t * 13); const k = smooth(t / .3) * (1 - smooth((t - 2.2) / .8)); let g = Math.atan2(this.hit.x - q.x, this.hit.d - q.d) - q.h; g = Math.atan2(Math.sin(g), Math.cos(g)); look = clamp(g, -1.9, 1.9) * k; } } this.roll.rotation.z = wob * .22; if (!this.ok) return;
     this.set('upperLegL', -s * .5 - .05); this.set('upperLegR', s * .5 - .05); this.set('lowerLegL', Math.max(0, c) * .8 + .08 + Math.max(0, -s) * .15); this.set('lowerLegR', Math.max(0, -c) * .8 + .08 + Math.max(0, s) * .15); this.set('footL', -.05 + s * .15); this.set('footR', -.05 - s * .15); const w = Math.abs(wob); this.set('upperArmL', s * .42 - w * .8, 0, .1 + w * 1.3); this.set('upperArmR', -s * .42 - w * .8, 0, -.1 - w * 1.3); this.set('lowerArmL', -.3); this.set('lowerArmR', -.3); this.set('spine', .04 + wob * .2, -look * .25); this.set('chest', 0, -look * .2 - s * .06); this.set('neck', 0, -look * .25); this.set('head', 0, -look * .3); this.body.position.y = -.028 + Math.abs(c) * .018;
   }
 }
+
+/* ---------- 柴犬 ---------- */
+const RED = new THREE.MeshLambertMaterial({ color: 0xd8322c }), LINKS = 9; let ropeG, ringG, markG, markM;
+export class Shiba {
+  constructor(black) {
+    this.root = new THREE.Group(); this.body = person(black ? 'dog_black' : 'dog_orange'); this.root.add(this.body); this.B = {}; this.skin = []; this.body.traverse(o => { if (o.isBone) this.B[o.name.replace(/\./g, '')] = o; if (o.isMesh) { o.castShadow = true; this.skin.push(o); } }); this.ok = !!(this.B.neck && this.B.hips && this.B.jaw); this.base = this.ok ? this.B.hips.position.y : 0; this.yaw = null; this.v = {};
+    // 項圈、牽繩（一節一節的細圓柱，手機上也看得到）、頭上的驚嘆號
+    ropeG ||= new THREE.CylinderGeometry(.013, .013, 1, 5, 1, true); ringG ||= new THREE.TorusGeometry(.078, .014, 6, 14); this.rope = new THREE.InstancedMesh(ropeG, RED, LINKS); this.rope.frustumCulled = false; this.ring = new THREE.Mesh(ringG, RED); if (this.ok) { this.ring.position.set(0, .035, .022); this.ring.rotation.x = -.95; this.B.neck.add(this.ring); }
+    if (!markG) { const s = new THREE.Shape(), c = new THREE.Shape(); s.moveTo(-.055, .36); s.lineTo(.055, .36); s.lineTo(.032, .12); s.lineTo(-.032, .12); c.absarc(0, .045, .042, 0, PI * 2); markG = new THREE.ShapeGeometry([s, c]); markM = new THREE.MeshBasicMaterial({ color: 0xe8261c, side: THREE.DoubleSide, depthTest: false }); } this.mark = new THREE.Mesh(markG, markM); this.mark.renderOrder = 5; this.mark.visible = false;
+  }
+  add(world) { world.add(this.root, this.rope, this.mark); } remove(world) { world.remove(this.root, this.rope, this.mark); this.rope.dispose(); }
+  show(v) { this.root.visible = this.rope.visible = v; if (!v) { this.mark.visible = false; this.yaw = null; } }
+  shadow(v) { for (const m of this.skin) m.castShadow = v; }
+  /** q：World.dogPos 的結果；look 叫的時候看著誰 {x,d}；now 第幾步；hand 主人的手（世界座標）；cam 鏡頭 */
+  pose(q, look, now, dt, hand, cam) {
+    const act = q.act, a = q.s / .3 * PI, t = now / R.hz; let h = q.h; if (act === 'warn' && look) h = Math.atan2(look.x - q.x, look.d - q.d); if (this.yaw == null) { this.yaw = h; this.px = q.x; this.pd = q.d; } let g = h - this.yaw; g = Math.atan2(Math.sin(g), Math.cos(g)); this.yaw += g * Math.min(1, dt * (act === 'walk' ? 7 : 20));
+    this.px += (q.x - this.px) * Math.min(1, dt * 40); this.pd += (q.d - this.pd) * Math.min(1, dt * 40); this.root.position.set(this.px, 0, -this.pd); this.root.rotation.y = -this.yaw;
+    // 每個動作的目標姿勢：低身 low、前傾 pitch、抬頭 head、張嘴 jaw、尾巴、四隻腳
+    const s = Math.sin(a), c = Math.cos(a), o = { low: 0, pitch: 0, head: 0, jaw: .02, tail: Math.sin(t * 9) * .3, lift: 0, fl: s * .5, fr: -s * .5, bl: -s * .45, br: s * .45, kf: .12, kb: .1, stand: 0 };
+    if (act === 'warn') { const w = q.k * DOG.warn, yap = Math.max(Math.sin(clamp(w / 9) * PI), Math.sin(clamp((w - 12) / 9) * PI)); Object.assign(o, { low: .055, pitch: .2, head: -.32 - yap * .28, jaw: .08 + yap * .55, tail: Math.sin(t * 26) * .12, fl: -.5, fr: -.42, bl: .3, br: .38, kf: .3, kb: .3, lift: yap * .02 }); } // 前身壓低、對著你叫兩聲
+    if (act === 'rush') { const j = Math.sin(q.k * PI); Object.assign(o, { pitch: -.32 * (1 - q.k) + .1 * q.k, head: .05, jaw: .7, lift: j * .16, fl: -1.15, fr: -1, bl: .95, br: .8, kf: .1, kb: .1, tail: 0 }); } // 整隻伸長撲出去
+    if (act === 'hold') { const w = Math.sin(now * 1.15); Object.assign(o, { pitch: .08, head: .1, jaw: q.k < .2 ? .6 : .12, tail: w * .4, fl: -.45, fr: -.3, bl: .45, br: .3, shake: w * .4 }); } // 咬住甩頭
+    if (act === 'back') { const w = Math.sin(now * .55); Object.assign(o, { fl: w * .5, fr: -w * .5, bl: -w * .5, br: w * .5, tail: Math.sin(t * 14) * .4 }); }
+    if (this.ok) {
+      const K = Math.min(1, dt * (act === 'walk' || act === 'back' ? 14 : 30)), V = this.v, B = this.B; for (const k in o) if (k !== 'stand') V[k] = V[k] == null ? o[k] : V[k] + (o[k] - V[k]) * K; if (!o.shake) V.shake = (V.shake || 0) * (1 - K); B.hips.position.y = this.base - V.low * .3 + V.lift + (act === 'walk' ? Math.abs(c) * .008 : 0);
+      B.hips.rotation.set(V.pitch, 0, 0); B.neck.rotation.set(-V.pitch * .5 + V.head * .4, V.shake * .4, 0); B.head.rotation.set(-V.pitch * .5 + V.head * .6, V.shake * .6, 0); B.jaw.rotation.x = V.jaw; B.tail_0.rotation.z = V.tail; for (const [n, x, k] of [['frontUpperL', V.fl, V.kf], ['frontUpperR', V.fr, V.kf], ['backUpperL', V.bl, V.kb], ['backUpperR', V.br, V.kb]]) { B[n].rotation.x = x - V.pitch; B[n.replace('Upper', 'Lower')].rotation.x = n[0] === 'f' ? k + Math.max(0, -x) * .25 : -k * .5 + Math.max(0, x) * .3; }
+    } this.root.updateMatrixWorld(true);
+    // 牽繩：鬆的時候往下垂，拉緊就變直
+    const p = this.p ||= new THREE.Vector3(); this.ok ? this.ring.getWorldPosition(p) : p.set(q.x, .4, -q.d); p.y += .07; const l = p.distanceTo(hand), sag = Math.max(.02, .34 * (1 - clamp((l - .8) / 1.2))); let x0 = hand.x, y0 = hand.y, z0 = hand.z; for (let i = 1; i <= LINKS; i++) { const u = i / LINKS, x = mix(hand.x, p.x, u), y = Math.max(.03, mix(hand.y, p.y, u) - 4 * sag * u * (1 - u)), z = mix(hand.z, p.z, u); D1.set(x - x0, y - y0, z - z0); const n = D1.length() || 1e-3; QT.setFromUnitVectors(UP, D1.divideScalar(n)); MT.compose(P1.set((x + x0) / 2, (y + y0) / 2, (z + z0) / 2), QT, S1.set(1, n * 1.04, 1)); this.rope.setMatrixAt(i - 1, MT); x0 = x; y0 = y; z0 = z; } this.rope.instanceMatrix.needsUpdate = true;
+    this.mark.visible = act === 'warn' || act === 'rush'; if (this.mark.visible) { const k = act === 'warn' ? smooth(q.k * 5) : 1; this.mark.position.set(this.px, .78 + Math.sin(now * .5) * .025, -this.pd); this.mark.quaternion.copy(cam.quaternion); this.mark.scale.setScalar(Math.max(.01, k * 1.15)); }
+  }
+}
+const D1 = new THREE.Vector3(), P1 = new THREE.Vector3(), S1 = new THREE.Vector3(), QT = new THREE.Quaternion(), MT = new THREE.Matrix4();

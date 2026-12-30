@@ -1,5 +1,5 @@
 // 遊戲規則：跳、平衡、跌倒、碰撞、名次。固定步長（每秒 60 步），不依賴畫面，Node 也能跑
-import { MAP, RULE as R, CARS } from './config.js';
+import { MAP, RULE as R, CARS, DOG } from './config.js';
 import { gap, roadAt } from './track.js';
 
 export const STAND = 0, HOP = 1, DOWN = 2;
@@ -10,6 +10,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b
  *  每段都帶著 j＝這一局跳過幾次，越多次站得越不穩；跌倒再起來也不會歸零
  *  站  {k:0, n, x, d, im 到第幾步前不會被撞倒}
  *  跳  {k:1, n, x, d, h 方向, L 距離, T 幾步, c 蓄力}
+ *  每段另外可以帶 g＝最近對這個人叫的狗 {i 哪一隻, e 第幾步叫, x,d 撲向哪裡（盯住目標之後才有）}。
+ *  狗的反應只看這個人自己的路線，所以每台裝置、晚到重算、重新連線都會得到一樣的結果
  *  倒  {k:2, n, x, d, y 碰到時的高度, c 原因, rx, rd 躺下和起來的位置, h 倒的方向, a 躺下時頭朝哪邊, w 撞到誰} */
 
 /** 蓄力 0～1 對應的一跳 */
@@ -26,16 +28,16 @@ export function posOf(st, s, lo = -1e9, hi = 1e9) {
   return { x: st.x, d: st.d, y: 0 };
 }
 /** 倒下時身體移動幾步：被車撞飛得最久 */
-export const FLY = { car: 62, slip: 30, tip: 26, trip: 22, ped: 24, hit: 26 };
-/** 跳過 j 次之後，站著幾步會倒：從 3 秒平均降到 1.5 秒，之後不再變短 */
+export const FLY = { car: 62, slip: 30, tip: 26, trip: 22, ped: 24, hit: 26, dog: 24 };
+/** 跳過 j 次之後，站著幾步會倒：從 2.3 秒平均降到約 1.3 秒，之後不再變短 */
 export const tipOf = j => Math.round(lerp(R.tip, R.tipMin, clamp((j || 0) / R.tire, 0, 1)));
 /** 歪了多少 0～1，1＝倒下 */
 export const leanOf = (st, s) => st.k === STAND ? clamp((s - st.n) / tipOf(st.j), 0, 1) : 0;
 
 export class World {
-  constructor(track) { this.t = track; this.lo = track.start - 1; this.hi = track.goal + MAP.tail - .5; this.memo = new Map(); }
+  constructor(track) { this.t = track; this.lo = track.start - 1; this.hi = track.goal + MAP.tail - .5; this.memo = new Map(); this.seen = new WeakMap(); }
   /** 同一步算過的行人和車留著重用 */
-  at(s) { let m = this.memo.get(s); if (!m) { if (this.memo.size > 240) this.memo.clear(); m = { peds: null, cars: new Map() }; this.memo.set(s, m); } return m; }
+  at(s) { let m = this.memo.get(s); if (!m) { if (this.memo.size > 240) this.memo.clear(); m = { peds: null, dogs: null, cars: new Map() }; this.memo.set(s, m); } return m; }
   peds(s) { const m = this.at(s); return m.peds ||= this.t.pedsAt(sec(s)); }
   cars(r, s) { const m = this.at(s); let c = m.cars.get(r.i); if (!c) m.cars.set(r.i, c = this.t.carsAt(r, sec(s))); return c; }
   pos(st, s) { return posOf(st, s, this.lo, this.hi); }
@@ -54,13 +56,40 @@ export class World {
   hitCar(x, d, y, s) {
     const r = roadAt(d, 1.2); if (!r) return null; for (const c of this.cars(r, s)) { const z = CARS[c.kind]; if (y > z.h) continue; if (Math.abs(c.x - x) > z.l && Math.abs(c.d - d) > z.l) continue; if (gap({ x: c.x, d: c.d, hx: z.w / 2, hd: z.l / 2, rot: c.h }, x, d) < R.body) return { ...c, r }; } return null;
   }
+
+  /* ---------- 柴犬 ---------- */
+  dog(i, s) { const D = this.at(s).dogs ||= []; return D[i] ||= this.t.dogAt(i, sec(s)); }
+  /** 到第 s 步為止，最近一次對這個人叫的是哪隻狗。同一段裡最多叫一次，算過的記起來 */
+  bark(st, s) {
+    const old = st.g || null; if (st.k === DOWN || !this.t.dogs.length) return old; let c = this.seen.get(st);
+    if (!c || c.n !== st.n || c.x !== st.x || c.d !== st.d) this.seen.set(st, c = { n: st.n, x: st.x, d: st.d, at: Math.ceil(Math.max(st.n, st.im || 0, 1, old ? old.e + DOG.rest : 0)) - 1, g: null, near: this.t.dogs.filter(o => st.d > o.lo - 3 && st.d < o.hi + 3) });
+    if (!c.near.length) return old; while (!c.g && c.at < Math.floor(s)) { const n = ++c.at, p = this.pos(st, n); if (p.d >= this.t.goal) continue; for (const o of c.near) { const q = this.dog(o.i, n); if (Math.hypot(q.x - p.x, q.d - p.d) < DOG.see) { c.g = { i: o.i, e: n }; break; } } }
+    return c.g && c.g.e <= s ? c.g : old;
+  }
+  /** 換到下一段時要帶著走的狗：已經盯住目標就把撲向哪裡也記下來 */
+  carry(st, s) { const g = this.bark(st, s); if (!g || s >= g.e + DOG.rest) return undefined; return g.x == null && s >= g.e + DOG.lock ? { ...g, ...this.aim(st, g) } : g; }
+  aim(st, g) { if (g.x != null) return { x: g.x, d: g.d }; const p = this.pos(st, g.e + DOG.lock); return { x: p.x, d: p.d }; }
+  /** 狗這一刻在哪裡、在做什麼：act 走 walk、叫 warn、撲 rush、咬 hold、退 back；k 進度。s 可以是小數（畫面用），st、g 沒給就是平常走路 */
+  dogPos(i, s, st, g) {
+    const o = Number.isInteger(s) ? this.dog(i, s) : this.t.dogAt(i, sec(s)), a = g ? s - g.e : 1e9, t1 = DOG.warn, t2 = t1 + DOG.rush, t3 = t2 + DOG.hold, t4 = t3 + DOG.back; if (a < 0 || a >= t4) return { ...o, act: 'walk', k: 0 }; if (a < t1) return { ...o, act: 'warn', k: a / t1 };
+    const m = this.aim(st, g), dx = m.x - o.x, dd = m.d - o.d, l = Math.hypot(dx, dd) || 1, h = l < .05 ? o.h : Math.atan2(dx, dd), ux = Math.sin(h), ud = Math.cos(h); let go = 0; const max = Math.max(0, l - DOG.nose * .8); // 嘴巴到玩家身上就停
+    while (go < max) { const n = Math.min(max, go + .06), x = o.x + ux * n, d = o.d + ud * n; if (Math.hypot(x + ux * DOG.neck - o.ox, d + ud * DOG.neck - o.od) > DOG.leash && Math.hypot(x - o.ox, d - o.od) > Math.hypot(o.x + ux * go - o.ox, o.d + ud * go - o.od) || Math.abs(x) > MAP.half + .2 || this.t.obs.some(b => Math.abs(b.d - d) < 2.2 && gap(b, x + ux * .3, d + ud * .3) < .1 && gap(b, x + ux * .3, d + ud * .3) < gap(b, o.x, o.d))) break; go = n; } // 牽繩拉到底、前面有東西擋住就停
+    const act = a < t2 ? 'rush' : a < t3 ? 'hold' : 'back', k = act === 'rush' ? (a - t1) / DOG.rush : act === 'hold' ? (a - t2) / DOG.hold : (a - t3) / DOG.back, f = act === 'rush' ? k * (2 - k) : act === 'hold' ? 1 : 1 - k * k * (3 - 2 * k); return { ...o, x: o.x + ux * go * f, d: o.d + ud * go * f, h, act, k, back: o.h };
+  }
+  /** 這一步有沒有被咬到 */
+  bitten(st, s, p) {
+    if (st.k === DOWN || (st.im || 0) > s || p.y > DOG.high) return null; const g = this.bark(st, s); if (!g) return null; const a = s - g.e; if (a < DOG.warn || a >= DOG.warn + DOG.rush + DOG.hold) return null;
+    const q = this.dogPos(g.i, s, st, g); return Math.hypot(q.x + Math.sin(q.h) * DOG.nose - p.x, q.d + Math.cos(q.h) * DOG.nose - p.d) < DOG.bite ? { i: g.i, h: q.h } : null;
+  }
+  /** 從站著的 st 在第 n 步往 h 跳出去 */
+  leap(st, n, h, c) { return { k: HOP, n, x: st.x, d: st.d, h, c, ...hopOf(c), im: st.im, j: (st.j || 0) + 1, g: this.carry(st, n) }; }
   /** 躺下時頭朝哪邊：盡量照原本的方向，但身體不要穿進雜物裡 */
   lie(x, d, a) { for (let i = 0; i < 16; i++) { const g = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .4; if ([.45, .85, 1.25, 1.55].every(l => { const X = x + Math.sin(g) * l, D = d + Math.cos(g) * l; return X < MAP.half + .5 && X > -MAP.half - .5 && this.t.obs.every(o => Math.abs(o.d - D) > 2 || gap(o, X, D) > .2); })) return g; } return a; }
   /** 在第 s 步倒下 */
   fall(st, s, c, o = {}) {
-    const p = this.pos(st, s), h = o.h ?? (st.h || 0), f = { k: DOWN, n: s, x: p.x, d: p.d, y: p.y, c, h, w: o.w, j: st.j || 0 }; let q;
+    const p = this.pos(st, s), h = o.h ?? (st.h || 0), f = { k: DOWN, n: s, x: p.x, d: p.d, y: p.y, c, h, w: o.w, j: st.j || 0, g: this.carry(st, s) }; let q;
     if (c === 'car') q = this.clear(p.x + Math.sin(o.car.h) * 1.4, o.car.r.a - 1.3); // 飛回馬路前的人行道，不會連續被撞
-    else { const v = { tip: [-.35, 0], slip: [Math.sin(h) * .75, Math.cos(h) * .75], trip: [-Math.sin(h) * .15, -Math.cos(h) * .15], ped: [-Math.sin(h) * .5, -Math.cos(h) * .5], hit: [Math.sin(h) * .55, Math.cos(h) * .55] }[c]; q = this.clear(p.x + v[0], p.d + v[1], !!roadAt(p.d), o.avoid); }
+    else { const v = { tip: [-.35, 0], slip: [Math.sin(h) * .75, Math.cos(h) * .75], trip: [-Math.sin(h) * .15, -Math.cos(h) * .15], ped: [-Math.sin(h) * .5, -Math.cos(h) * .5], hit: [Math.sin(h) * .55, Math.cos(h) * .55], dog: [Math.sin(h) * .3, Math.cos(h) * .3] }[c]; q = this.clear(p.x + v[0], p.d + v[1], !!roadAt(p.d), o.avoid); }
     f.rx = q.x; f.rd = q.d; f.a = this.lie(q.x, q.d, { tip: -Math.PI / 2, slip: h + Math.PI }[c] ?? h); return f;
   }
   /** 從第 s-1 步走到第 s 步。沒有變化就回傳同一個物件 */
@@ -73,10 +102,11 @@ export class World {
     const p = this.pos(st, s); if (!done) {
       const c = this.hitCar(p.x, p.d, p.y, s); if (c) return this.fall(st, s, 'car', { car: c, h: c.h });
       const q = this.hitPed(p.x, p.d, p.y, s); if (q) return this.fall(st, s, 'ped', { w: q.i, h: st.k === HOP ? st.h : Math.atan2(q.x - p.x, q.d - p.d) });
+      const b = this.bitten(st, s, p); if (b) return this.fall(st, s, 'dog', { w: b.i, h: b.h });
     }
     if (st.k === HOP) {
       if (!done) { const o = this.hitObs(p.x, p.d, p.y); if (o) return this.fall(st, s, 'trip'); }
-      if (s >= st.n + st.T) { const l = { k: STAND, n: st.n + st.T, x: p.x, d: p.d, im: st.im || 0, j: st.j || 0 }; if (!done && this.puddleAt(p.x, p.d)) return this.fall({ ...l, h: st.h }, s, 'slip'); return l; }
+      if (s >= st.n + st.T) { const l = { k: STAND, n: st.n + st.T, x: p.x, d: p.d, im: st.im || 0, j: st.j || 0, g: this.carry(st, s) }; if (!done && this.puddleAt(p.x, p.d)) return this.fall({ ...l, h: st.h }, s, 'slip'); return l; }
       return st;
     }
     return !done && s >= st.n + tipOf(st.j) ? this.fall(st, s, 'tip', { h: 0 }) : st;
@@ -101,7 +131,7 @@ export class Player {
   }
   canHop(n) { return this.fin == null && this.st.k === STAND && n - this.st.n >= R.land && n >= 0; }
   /** 第 n 步放開跳躍鍵：p 是第幾步按下的，h 是方向。要先走到第 n 步 */
-  hop(n, p, h) { if (!this.canHop(n)) return null; const s = this.st, c = chargeOf(s, p, n), st = { k: HOP, n, x: s.x, d: s.d, h, c, ...hopOf(c), im: s.im, j: (s.j || 0) + 1 }; this.push(st); return st; }
+  hop(n, p, h) { if (!this.canHop(n)) return null; const s = this.st, st = this.w.leap(s, n, h, chargeOf(s, p, n)); this.push(st); return st; }
   /** 回到第 n 步 */
   rewind(n) { if (n >= this.n) return; while (this.hist.length > 1 && this.st.n > n) this.hist.pop(); this.n = n; if (this.fin != null && this.fin > n) this.fin = null; this.rev++; }
   /** 直接換成房主給的狀態 */

@@ -129,6 +129,21 @@ async function buildPerson(name, it) {
   return { r, raw: total, bones: bones.map(b => b.name), mats: G.map(g => g.mat.name) };
 }
 
+// ---------- 狗 ----------
+/** 柴犬：頭轉正、減面、合成一種材質（只用頂點顏色，一隻狗畫一次） */
+async function buildDog(name, it) {
+  const s = await src(it.id), m = L.rebind(s, b => b.name === 'head' ? L.rotY(-17) : null), mid = -0.2; // 原點從骨盆移到身體中間
+  for (const p of m.parts) for (let i = 0; i < p.n; i++) p.pos[i * 3 + 2] += mid;
+  const bones = m.bones.map(b => ({ ...b, w: [b.w[0], b.w[1], b.w[2] + mid], t: b.parent < 0 ? [b.t[0], b.t[1], b.t[2] + mid] : b.t })), eye = m.parts.filter(p => p.src === 'gloss').flatMap(p => L.islands(p).info).filter(o => o.tris === 168).sort((a, b) => b.max[1] - a.max[1]).slice(0, 2).map(o => [0, 1, 2].map(c => (o.min[c] + o.max[c]) / 2));
+  const smooth = k => (k = Math.max(0, Math.min(1, k)), k * k * (3 - 2 * k));
+  const parts = m.parts.map(p => it.coat !== 'black' || p.src !== 'fur' ? p : paint(p, ([r, g, b], i) => {
+    const k = smooth((r / Math.max(g, 0.001) - 1.35) / 0.45), q = [0, 1, 2].map(c => p.pos[i * 3 + c]), brow = Math.min(...eye.map(e => Math.hypot(q[0] - e[0] * 0.9, q[1] - e[1] - 0.026, (q[2] - e[2]) * 0.5))), t = smooth((0.017 - brow) / 0.007), v = 0.016 + 0.03 * r; // 越橘的地方越黑；眼睛上方各一個淺色眉點
+    return [[v, 0.62], [v * 0.93, 0.36], [v * 0.92, 0.16]].map(([d, y], c) => { const a = [r, g, b][c] * (1 - k) + d * k; return a * (1 - t) + y * t; });
+  }));
+  const all = L.weld(L.merge(parts)), part = L.simplify(all, it.tris, 0.02), r = L.writeGLB(path.join(MOD, name + '.glb'), name, [{ part, mat: { name: 'fur', rough: 0.9 } }], { bones, rootRy: 180, wrapScale: it.scale });
+  r.bounds.size = r.bounds.size.map(v => v * it.scale); return { r, raw: all.idx.length / 3, bones: bones.map(b => b.name) };
+}
+
 // ---------- 主程式 ----------
 if (!only.length) { fs.rmSync(MOD, { recursive: true, force: true }); fs.rmSync(TEX, { recursive: true, force: true }); }
 await common();
@@ -137,7 +152,7 @@ const old = fs.existsSync(IDX) ? JSON.parse(fs.readFileSync(IDX, 'utf8')).models
 const models = {};
 for (const [name, it] of Object.entries(ITEMS)) {
   if (only.length && !only.includes(name)) { if (old[name]) models[name] = old[name]; continue; }
-  const b = it.id ? await buildPerson(name, it) : await buildStatic(name, it), s = b.r.bounds.size;
+  const b = it.kind === 'dog' ? await buildDog(name, it) : it.id ? await buildPerson(name, it) : await buildStatic(name, it), s = b.r.bounds.size;
   models[name] = { file: `models/${name}.glb`, kind: it.kind, size: [s[0], s[1], s[2]].map(v => +v.toFixed(2)), note: it.note || '', tris: Math.round(b.r.tris), bytes: b.r.bytes, ...(it.jump != null && { jumpable: it.jump }), ...(b.bones && { bones: b.bones }), ...(it.tint && { tint: it.tint }), ...(it.meta || {}) };
   console.log(name.padEnd(20), `${Math.round(b.raw)} → ${Math.round(b.r.tris)} 面`, `${(b.r.bytes / 1024).toFixed(0)} KB`, models[name].size.join('×'), `材質 ${b.r.prims}`);
 }

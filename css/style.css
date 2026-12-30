@@ -31,7 +31,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* 快倒下的提示：左邊畫面變紅 */
 #danger { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(90deg, #e8321fd9 0, #e8321f55 18%, transparent 46%); }
-#warn { position: absolute; left: 0; right: 0; top: 24%; text-align: center; pointer-events: none; color: #fff; font-weight: 900; text-shadow: 0 2px 0 #a51d10, 0 0 14px #a51d10aa; animation: jolt .22s infinite alternate; }
+#warn { position: absolute; left: 0; right: 0; top: max(24%, calc(204px + var(--t))); /* 至少在提示（#toast 最多兩行）下面 */ text-align: center; pointer-events: none; color: #fff; font-weight: 900; text-shadow: 0 2px 0 #a51d10, 0 0 14px #a51d10aa; animation: jolt .22s infinite alternate; }
 #warn b { display: block; font-size: 40px; line-height: 1.1; } #warn span { font-size: 24px; }
 @keyframes jolt { from { transform: rotate(-2.5deg); } to { transform: rotate(-5deg) translateX(-5px); } }
 #count { position: absolute; left: 0; right: 0; top: 25%; text-align: center; font-size: 118px; font-weight: 900; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-shadow: 0 5px 0 #1d2b3a66; pointer-events: none; }
